@@ -40,7 +40,7 @@ make install                                   # go install
 #   or: go install github.com/Szmelc-INC/szmelc-router/cmd/szmelc-router@latest
 #   or: docker compose -f docker/docker-compose.yml up --build
 #   or: download a static binary from a release tag (dist/ layout)
-#   or: makepkg -si                            # Arch (PKGBUILD: binary, zsh/bash/fish completions, docs)
+#   or: (cd packaging/arch && makepkg -si)     # Arch (PKGBUILD: binary, zsh/bash/fish completions, docs)
 #   or: nix run github:Szmelc-INC/szmelc-router   # Nix flake (also: nix build, nix develop)
 
 # 2) (optional) put your free-tier keys somewhere — all optional
