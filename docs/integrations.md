@@ -20,6 +20,57 @@ export FREELLMAPI_API_KEY=freellmapi-…       # unified key from its dashboard
 Ask for it from any client with `"model": "live"`. Details:
 [freellmapi-live.md](freellmapi-live.md).
 
+## WrAPI (web AI chats, both directions)
+
+[WrAPI](https://github.com/Szmelc-INC/WrAPI) drives Google AI Mode, ChatGPT
+and other web chats through a real browser and speaks the OpenAI format. The
+two are one routing layer:
+
+```bash
+# router → WrAPI: the built-in `wrapi` provider (kind scraper, keyless)
+export WRAPI_URL=http://127.0.0.1:8787        # default; WrAPI's own port
+szmelc-router chat --model wrapi/auto "hi"    # or wrapi/google-ai, wrapi/pool
+
+# WrAPI → router: models `router/<route or provider/model>` in WrAPI
+wrapi ask -d router/fast "hi"                 # WrAPI forwards to this router (default :8788)
+```
+
+`wrapi` is in no default route: web answers take 10–90 s, so ask for it by
+name or put it at the end of your own route. Its kind is `scraper`, not
+`local`: prompts go to Google, ChatGPT and the other sites, so `--local` and
+"keep it on this machine" never pick it. The router's client timeout (120 s)
+and cooldowns apply, so WrAPI's multi-step `chain/…` models mostly do not fit
+through it. A WrAPI with a `token` needs your own `wrapi` entry with
+`kind: keyed` and `key_env: WRAPI_TOKEN`. Both default to port 8787, so
+run the router on another one when WrAPI runs too (`--port 8788`, which is
+what WrAPI expects). A loop guard keeps the two from bouncing a request
+forever: the `wrapi` provider sends `X-Szmelc-Hop: szmelc-router`, WrAPI
+then neither lists nor serves its `router/…` models, and the router answers
+`508 Loop Detected` to any request that already passed through it (a router
+whose `wrapi` entry points at itself included).
+
+## SilkRouter (proxies per provider)
+
+[SilkRouter](https://github.com/Szmelc-INC/SilkRouter) (`px`) keeps scanned,
+ranked proxies and runs a local relay (SOCKS5 + HTTP, upstream rotation).
+Route the whole router through it, or only chosen providers:
+
+```bash
+px relay --daemon --best                      # 127.0.0.1:18080
+eval "$(px relay env)"; szmelc-router serve   # everything (loopback sidecars stay direct)
+```
+
+```yaml
+providers:
+  - name: pollinations                        # per-IP limits: rotate the IP instead
+    impl: openailike
+    base_url: "https://text.pollinations.ai/openai"
+    kind: keyless
+    proxy: "socks5://127.0.0.1:18080"
+```
+
+Public proxies see your traffic: keep keyed providers off them.
+
 ## Any script, harness or agent (no code changes)
 
 ```bash

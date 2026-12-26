@@ -5,6 +5,15 @@ loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+- **WrAPI provider** `wrapi` (kind scraper — prompts leave the machine —,
+  `${WRAPI_URL:-http://127.0.0.1:8787}/v1`, in no default route): web AI chats
+  as models `wrapi/auto`, `wrapi/pool`, `wrapi/<driver>`. See docs/integrations.md.
+- **Loop guard** `X-Szmelc-Hop`: the router answers 508 to a request that
+  already passed through a szmelc-router (middleware `hop`).
+- Provider fields **`headers`** (extra request headers) and **`proxy`**
+  (per-provider http/https/socks5 proxy, e.g. a SilkRouter relay).
+
 ### Fixed
 - **Provider endpoints and retired model ids, checked live on 2026-11-13.**
   - Groq retired `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` (404).

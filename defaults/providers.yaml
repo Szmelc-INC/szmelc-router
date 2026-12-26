@@ -16,6 +16,9 @@
 #   weight    – tie-break priority in chain ordering (higher = tried first)
 #   header    – optional non-standard auth header name (e.g. x-goog-api-key)
 #   notes     – free-tier / condition summary (shown in CLI + catalog)
+#   headers   – optional extra request headers (map)
+#   proxy     – optional proxy URL for this provider only (http|https|socks5|socks5h),
+#               e.g. a SilkRouter relay: socks5://127.0.0.1:18080
 # ============================================================================
 
 providers:
@@ -351,6 +354,15 @@ providers:
     allow_insecure_upstream: true  # local sidecar: loopback base_url is the point
     weight: 50
     notes: "Sidecar router you run yourself; its limits are the sum of your keys."
+
+  - name: wrapi
+    impl: openailike
+    base_url: "${WRAPI_URL:-http://127.0.0.1:8787}/v1"
+    kind: scraper                  # prompts go to web chats (Google, ChatGPT…), not local hardware
+    allow_insecure_upstream: true  # the daemon runs on loopback
+    weight: 5
+    headers: {X-Szmelc-Hop: szmelc-router}   # loop guard: WrAPI never hands this back to a router
+    notes: "WrAPI daemon (web AI chats through a real browser: wrapi/auto, wrapi/pool, wrapi/google-ai). Keyless, slow (10-90 s), in no default route; ask for it by name."
 
   - name: freellmapi
     impl: openailike

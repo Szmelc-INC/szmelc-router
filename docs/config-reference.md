@@ -66,6 +66,8 @@ routes:
 | `command` | `[]string` | — | `impl: plugin` only — spawn argv |
 | `env` | `map[string]string` | — | `impl: plugin` only — plugin env (values may use `${VAR}`) |
 | `allow_insecure_upstream` | bool | `false` | permit loopback `base_url` for non-local kinds (local dev / sidecars) |
+| `headers` | map | `{}` | extra request headers on every call (the `wrapi` entry sends `X-Szmelc-Hop: szmelc-router`) |
+| `proxy` | URL | `""` | this provider's own proxy: `http`, `https`, `socks5` or `socks5h` (e.g. a SilkRouter relay `socks5://127.0.0.1:18080`); empty = `HTTPS_PROXY`/`NO_PROXY` from the environment |
 | `max_parallel` | int 0..10000 | 0 (unlimited) | per-provider in-flight stream cap |
 | `restart_policy` | `on-crash` \| `never` | `on-crash` | `impl: plugin` |
 | `handshake_timeout` | int seconds | 10 | `impl: plugin` |

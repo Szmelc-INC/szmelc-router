@@ -447,6 +447,7 @@ func defaultMiddleware(
 		{"requestid", requestIDmw},
 		{"bodylimit", bodyLimitmw(maxBody)},
 		{"logging", loggingmw(logger)},
+		{"hop", hopmw},
 		{"cors", corsmw},
 		{"auth", authmw(authCfg)},
 		{"ratelimit", ratelimitmw(tb)},
@@ -484,4 +485,42 @@ func BuildChain(
 		chain = mws[i].mw(chain)
 	}
 	return chain
+}
+
+// ---------------------------------------------------------------------------
+// hop (loop guard between Szmelc routers: szmelc-router <-> WrAPI)
+// ---------------------------------------------------------------------------
+
+// HopHeader lists the Szmelc routing layers a request already went through
+// (comma-separated names). Providers that call back into such a layer send
+// it, e.g. the wrapi provider sends "szmelc-router".
+const HopHeader = "X-Szmelc-Hop"
+
+// HopName is this router's name in HopHeader.
+const HopName = "szmelc-router"
+
+// hopmw refuses a request that already passed through a szmelc-router: it
+// would loop (router -> WrAPI -> router, or a router pointed at itself).
+func hopmw(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hopSeen(r.Header.Values(HopHeader), HopName) {
+			writeOAError(w, http.StatusLoopDetected,
+				"request already passed through szmelc-router ("+HopHeader+"); refusing to loop",
+				"invalid_request_error", HopHeader)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// hopSeen reports whether name is one of the comma-separated hops.
+func hopSeen(values []string, name string) bool {
+	for _, v := range values {
+		for _, h := range strings.Split(v, ",") {
+			if strings.EqualFold(strings.TrimSpace(h), name) {
+				return true
+			}
+		}
+	}
+	return false
 }
