@@ -103,6 +103,15 @@ type Provider struct {
 	// (http, https, socks5 or socks5h URL), e.g. a SilkRouter relay at
 	// socks5://127.0.0.1:18080. Empty: HTTPS_PROXY/NO_PROXY from the env.
 	Proxy string `yaml:"proxy,omitempty"`
+	// TimeoutS is this provider's per-request timeout in seconds (0: the
+	// server default). Slow sources — a web-AI sidecar whose answers take
+	// 10–90 s, chains longer — set it so they are not cut at a default
+	// sized for plain APIs.
+	TimeoutS int `yaml:"timeout_s,omitempty"`
+	// CooldownMaxS caps every cooldown this provider gets, in seconds (0:
+	// no cap). A source that reports its own hiccups as 4xx/5xx would
+	// otherwise be cooled for the long default (an hour) by one failure.
+	CooldownMaxS int `yaml:"cooldown_max_s,omitempty"`
 	// Limits optionally declares this provider's quota (see Config.Limits).
 	Limits *Limits `yaml:"limits,omitempty"`
 	// External-plugin fields (used when Kind==plugin)

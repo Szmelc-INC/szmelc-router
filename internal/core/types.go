@@ -87,6 +87,15 @@ type Provider interface {
 	Kinds() []Kind
 }
 
+// CooldownCap is implemented by providers that want their cooldowns kept
+// short: a web-AI sidecar reports its own failures as plain 4xx/5xx, which
+// the status-class policy would cool for the long default (an hour) — far
+// past the moment the site is usable again. MaxCooldown caps every
+// cooldown this provider gets; 0 means no cap.
+type CooldownCap interface {
+	MaxCooldown() time.Duration
+}
+
 // ---------------------------------------------------------------------------
 // Chat request / streaming types
 // ---------------------------------------------------------------------------
