@@ -133,7 +133,7 @@ szmelc-router live check      # check the license again now
 szmelc-router live sync       # check again and download the catalog again
 szmelc-router live --json
 szmelc-router mode live       # make live the permanent default, with or without a key
-curl -s localhost:8787/v1/live | jq    # what the server found at startup
+curl -s localhost:8788/v1/live | jq    # what the server found at startup
 ```
 
 `serve` logs one line at startup: `freellmapi live active …`. When a key was

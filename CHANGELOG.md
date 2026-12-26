@@ -5,6 +5,14 @@ loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Changed
+- Default port is now 8788 (was 8787, which is WrAPI's): `serve`, the CLI
+  client and `env` no longer point at WrAPI when no port is configured.
+- `SZMELC_ROUTER_URL` (base, `/v1` optional) is the router address for the
+  CLI client, ahead of `FREELLM_URL`; `env` prints it, and
+  `SZMELC_ROUTER_KEY` when a real key is set. One-endpoint contract for all
+  Szmelc tools: docs/integrations.md.
+
 ### Fixed
 - The server dropped provider `headers` and `proxy` while building its router
   (`NewFromConfig`): the `wrapi` loop guard header and per-provider proxies

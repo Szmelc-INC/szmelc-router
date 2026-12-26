@@ -292,6 +292,7 @@ var envCmd = &cobra.Command{
 	Short: "Print environment variables that point any OpenAI-compatible tool at the router",
 	Long: `Print the variables that make OpenAI SDKs, agent harnesses and CLIs
 use this router (OPENAI_BASE_URL, OPENAI_API_BASE, OPENAI_API_KEY, plus
+SZMELC_ROUTER_URL / SZMELC_ROUTER_KEY for Szmelc tools and
 FREELLM_URL / FREELLM_SESSION for freellm-aware tools).
 
 With --session, the base URL carries the session (…/s/<id>/v1), so every
@@ -322,14 +323,19 @@ func envVars(cfg *config.Config, base, session string) [][2]string {
 	if key == "" && cfg != nil && len(cfg.Server.Auth.Keys) > 0 {
 		key = cfg.Server.Auth.Keys[0]
 	}
+	real := key != ""
 	if key == "" {
 		key = "freellm" // auth.mode none: any non-empty key satisfies SDKs
 	}
 	vars := [][2]string{
+		{"SZMELC_ROUTER_URL", base},
 		{"OPENAI_BASE_URL", api},
 		{"OPENAI_API_BASE", api},
 		{"OPENAI_API_KEY", key},
 		{"FREELLM_URL", base},
+	}
+	if real {
+		vars = append(vars, [2]string{"SZMELC_ROUTER_KEY", key})
 	}
 	if session != "" {
 		vars = append(vars, [2]string{"FREELLM_SESSION", session})

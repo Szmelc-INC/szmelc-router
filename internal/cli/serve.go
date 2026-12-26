@@ -98,7 +98,7 @@ func serveGrace() time.Duration {
 
 func init() {
 	serveCmd.Flags().StringVar(&serveF.host, "host", "0.0.0.0", "bind address")
-	serveCmd.Flags().IntVar(&serveF.port, "port", 0, "listen port (0 = config value, default 8787)")
+	serveCmd.Flags().IntVar(&serveF.port, "port", 0, "listen port (0 = config value, default 8788)")
 	serveCmd.Flags().StringVar(&serveF.cert, "cert", "", "TLS cert file (optional)")
 	serveCmd.Flags().StringVar(&serveF.key, "key", "", "TLS key file (optional)")
 	serveCmd.Flags().Int64Var(&serveF.maxBody, "max-body-bytes", 0, "max request body bytes (0 = config, default 4 MiB)")

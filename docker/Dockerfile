@@ -37,8 +37,8 @@ ENV HOME=/data \
     XDG_DATA_HOME=/data \
     FREELLM_CONFIG=/config/config.yaml
 USER nonroot:nonroot
-EXPOSE 8787
+EXPOSE 8788
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
   CMD [ "/usr/local/bin/szmelc-router", "config", "validate", "--config", "/config/config.yaml" ]
 ENTRYPOINT [ "szmelc-router" ]
-CMD [ "serve", "--host", "0.0.0.0", "--port", "8787" ]
+CMD [ "serve", "--host", "0.0.0.0", "--port", "8788" ]

@@ -106,7 +106,7 @@ szmelc-router --json history --since today     # JSONL for jq
 A session groups every call one tool or run makes. You can tag calls with a
 session in several ways:
 
-- base URL `http://host:8787/s/<session>/v1`. This works with any OpenAI
+- base URL `http://host:8788/s/<session>/v1`. This works with any OpenAI
   client and needs no custom headers.
 - header `X-Freellm-Session: <id>`, or `metadata.session` in the request body
 - `exec --session <id>`, or `$FREELLM_SESSION` (read by `chat` and `exec`)
