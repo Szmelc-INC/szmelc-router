@@ -52,6 +52,11 @@ type ProviderConfig struct {
 	Kind    string // "keyless" | "keyed" | "local" | …
 	KeyEnv  string // env var name holding the API key
 	Header  string // non-standard auth header name
+	// Headers are extra request headers of every call (the wrapi entry's
+	// X-Szmelc-Hop loop guard); Proxy routes the provider's calls through
+	// a proxy URL (a SilkRouter relay).
+	Headers map[string]string
+	Proxy   string
 	// Timeout overrides cfg.Timeout for this provider (0: the default).
 	Timeout time.Duration
 	// Plugin fields (used when Impl == "plugin")
@@ -124,6 +129,8 @@ func New(cfg Config) (*Router, error) {
 			Kind:    pc.Kind,
 			KeyEnv:  pc.KeyEnv,
 			Header:  pc.Header,
+			Headers: pc.Headers,
+			Proxy:   pc.Proxy,
 			Command: pc.Command,
 			Env:     pc.Env,
 		})
@@ -567,6 +574,8 @@ func NewFromConfig(cfg *config.Config, timeout time.Duration) (*Router, error) {
 				Kind:    p.Kind,
 				KeyEnv:  p.KeyEnv,
 				Header:  p.Header,
+				Headers: p.Headers,
+				Proxy:   p.Proxy,
 				Timeout: time.Duration(p.TimeoutS) * time.Second,
 			})
 		case "ollama":
@@ -585,6 +594,8 @@ func NewFromConfig(cfg *config.Config, timeout time.Duration) (*Router, error) {
 				BaseURL: p.BaseURL,
 				Kind:    p.Kind,
 				KeyEnv:  p.KeyEnv,
+				Headers: p.Headers,
+				Proxy:   p.Proxy,
 				Timeout: time.Duration(p.TimeoutS) * time.Second,
 			})
 		case "plugin":

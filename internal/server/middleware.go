@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/Szmelc-INC/szmelc-router/internal/config"
+	"github.com/Szmelc-INC/szmelc-router/internal/core"
 )
 
 // Middleware wraps an http.Handler. The pipeline is an ordered list;
@@ -494,7 +495,7 @@ func BuildChain(
 // HopHeader lists the Szmelc routing layers a request already went through
 // (comma-separated names). Providers that call back into such a layer send
 // it, e.g. the wrapi provider sends "szmelc-router".
-const HopHeader = "X-Szmelc-Hop"
+const HopHeader = core.HopHeader
 
 // HopName is this router's name in HopHeader.
 const HopName = "szmelc-router"
@@ -508,6 +509,12 @@ func hopmw(next http.Handler) http.Handler {
 				"request already passed through szmelc-router ("+HopHeader+"); refusing to loop",
 				"invalid_request_error", HopHeader)
 			return
+		}
+		// Providers that are Szmelc layers themselves (the wrapi entry)
+		// hand these hops on with their own, so WrAPI -> router -> WrAPI
+		// is refused by WrAPI instead of going round.
+		if hops := core.ParseHops(r.Header.Values(HopHeader)); len(hops) > 0 {
+			r = r.WithContext(core.WithHops(r.Context(), hops))
 		}
 		next.ServeHTTP(w, r)
 	})
