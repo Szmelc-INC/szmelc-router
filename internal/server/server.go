@@ -493,7 +493,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	// Success.
 	if !q.Stream {
 		s.commitOnce(w, v, q.Model)
-		resp := s.buildNonStreamResp(chunkID, q.Model, selector, &buf, done, toolBuf)
+		resp := s.buildNonStreamResp(chunkID, q.Model, v, &buf, done, toolBuf)
 		writeJSON(w, http.StatusOK, resp)
 	} else {
 		if !completed {
