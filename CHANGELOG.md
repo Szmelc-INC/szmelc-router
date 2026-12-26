@@ -8,7 +8,7 @@ loosely follows Keep a Changelog.
 ### Added
 - Refusals go to the local model: a non-streamed answer that reads as a
   refusal is asked once more of `control.refusal_local` (default
-  `ollama/orcarouter/Qwen3.8-27B-Uncensored:q6_K`, `ctl refusal-local`),
+  `ollama/srchmnmichael/Qwen3.8-Uncensored:q4_K_M`, `ctl refusal-local`),
   while the GPU quiet gate (`$XDG_RUNTIME_DIR/gpu-gate.json`) is open and
   the provider is not disabled; `X-Freellm-Fallback-Reason: declined` marks it.
 

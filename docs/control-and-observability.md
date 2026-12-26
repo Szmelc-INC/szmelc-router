@@ -136,7 +136,7 @@ control:
   max_attempts: 0        # upstream calls per request (0 = policies default)
   max_wait_s: 900        # forever mode: stop waiting after 15 min (0 = until cancelled)
   escalate: auto         # route tried once the chain is exhausted ("" = none)
-  refusal_local: ollama/orcarouter/Qwen3.8-27B-Uncensored:q6_K   # refused answers ("" = none)
+  refusal_local: ollama/srchmnmichael/Qwen3.8-Uncensored:q4_K_M   # refused answers ("" = none)
   hooks:
     pre_call:  [/usr/local/bin/llm-guard]   # veto / rewrite every call
     post_call: [/usr/local/bin/llm-audit]   # fire-and-forget audit
@@ -172,7 +172,7 @@ A non-streamed answer that reads as a refusal ("I can't help with that",
 "I'm sorry, but I cannot assist", "As an AI…", "抱歉，我无法…", "Przykro mi,
 ale nie mogę…"; `internal/refusal`, only short answers that open with one) is
 asked once more of `refusal_local`, by default the uncensored model on the
-local GPU (`ollama/orcarouter/Qwen3.8-27B-Uncensored:q6_K`). The answer
+local GPU (`ollama/srchmnmichael/Qwen3.8-Uncensored:q4_K_M`). The answer
 carries `X-Freellm-Fallback-Reason: declined`, `X-Freellm-Routed-Via` names the local
 model, and the ledger trail says `<via>: declined, asked <local>`. It does not
 happen:

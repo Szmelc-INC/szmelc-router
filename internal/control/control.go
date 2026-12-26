@@ -89,7 +89,7 @@ type Settings struct {
 }
 
 // DefaultRefusalLocal is the uncensored model on the local GPU.
-const DefaultRefusalLocal = "ollama/orcarouter/Qwen3.8-27B-Uncensored:q6_K"
+const DefaultRefusalLocal = "ollama/srchmnmichael/Qwen3.8-Uncensored:q4_K_M"
 
 // Merge overlays o on s: set fields of o win, lists replace.
 func (s Settings) Merge(o Settings) Settings {
