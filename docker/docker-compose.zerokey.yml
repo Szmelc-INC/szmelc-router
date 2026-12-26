@@ -6,12 +6,12 @@
 #   (reference stdio JSON-RPC provider) + the router. No account, no key,
 #   one command. Then:
 #
-#   curl -s http://localhost:8787/v1/chat/completions \
+#   curl -s http://localhost:8788/v1/chat/completions \
 #     -H 'content-type: application/json' \
 #     -d '{"model":"free","messages":[{"role":"user","content":"hi"}]}'
 #
 # or the OpenAI SDK:
-#   OpenAI(base_url="http://localhost:8787/v1", api_key="x")
+#   OpenAI(base_url="http://localhost:8788/v1", api_key="x")
 
 name: szmelc-zerokey
 
@@ -22,7 +22,7 @@ services:
       dockerfile: docker/Dockerfile
     image: szmelc-router:local
     ports:
-      - "8787:8787"
+      - "8788:8788"
     environment:
       G4F_URL: http://g4f:5000
       OLLAMA_BASE_URL: http://ollama:11434

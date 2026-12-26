@@ -33,7 +33,7 @@ kept). Any spelling works: "[Rozkład Jazdy]", "rozklad jazdy", "Jako Tako",
 "po bogatości". Setting a mode here also opts out of the live default.
 
 A running server is not affected until restart; switch it live with
-  curl -X PUT localhost:8787/v1/route/mode -d '{"mode":"jako-tako"}'
+  curl -X PUT localhost:8788/v1/route/mode -d '{"mode":"jako-tako"}'
 Per request: model "agent:jako-tako", header X-Freellm-Task-Mode, or
 metadata.task_mode. Env: FREELLM_TASK_MODE overrides the config.
 

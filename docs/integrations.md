@@ -1,11 +1,31 @@
 # Integrations — copy-paste blocks
 
 Point any OpenAI-compatible client at szmelc-router. The router listens on
-`http://<host>:8787/v1`, speaks exact OpenAI shapes (streaming `SSE` +
+`http://<host>:8788/v1`, speaks exact OpenAI shapes (streaming `SSE` +
 non-streaming), and the `model` field accepts a route alias (`auto`, `free`,
 …), an exact `provider/model`, or a bare model id.
 
-Base URL used below: `http://localhost:8787/v1`.
+Base URL used below: `http://localhost:8788/v1`.
+
+## One endpoint for every Szmelc tool (MEGAZORD contract)
+
+Every Szmelc tool that calls a model (agentic, szmelc-core, szmelc-code,
+Interlace, Kombinat modules) talks to this router and nothing else; WrAPI's
+web chats sit inside it as the `wrapi` provider.
+
+| | value |
+|---|---|
+| base | `$SZMELC_ROUTER_URL` (no `/v1`), default `http://127.0.0.1:8788` |
+| OpenAI base URL | `$SZMELC_ROUTER_URL/v1` |
+| key | `$SZMELC_ROUTER_KEY` when the server has `auth.mode: bearer`; otherwise any non-empty string |
+| model | `$SZMELC_ROUTER_MODEL`, default `auto`; `wrapi/auto` (or `wrapi/<driver>`) = the web chats |
+
+```bash
+eval "$(szmelc-router env)"    # SZMELC_ROUTER_URL + OPENAI_BASE_URL/API_BASE/API_KEY (+ SZMELC_ROUTER_KEY)
+```
+
+Port 8788 is the router, 8787 is WrAPI: a tool that wants the router never
+defaults to 8787.
 
 ## FreeLLMAPI (live catalog and sidecar)
 
@@ -43,9 +63,8 @@ and cooldowns apply, so WrAPI's multi-step `chain/…` models mostly do not fit
 through it. A WrAPI with a `token` needs your own `wrapi` entry with
 `kind: keyed` and `key_env: WRAPI_TOKEN`; an entry of your own replaces the
 built-in one whole, so keep its `headers: {X-Szmelc-Hop: szmelc-router}`
-(the loop guard). Both default to port 8787, so
-run the router on another one when WrAPI runs too (`--port 8788`, which is
-what WrAPI expects). A loop guard keeps the two from bouncing a request
+(the loop guard). The router defaults to port 8788 and WrAPI to 8787, so
+both run side by side (8788 is also what WrAPI expects). A loop guard keeps the two from bouncing a request
 forever: the `wrapi` provider sends `X-Szmelc-Hop: szmelc-router`, WrAPI
 then neither lists nor serves its `router/…` models, and the router answers
 `508 Loop Detected` to any request that already passed through it (a router
@@ -122,7 +141,7 @@ Details: [control-and-observability.md](control-and-observability.md).
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8787/v1", api_key="x")  # any string if auth.mode=none
+client = OpenAI(base_url="http://localhost:8788/v1", api_key="x")  # any string if auth.mode=none
 
 # Streaming
 stream = client.chat.completions.create(
@@ -143,7 +162,7 @@ print(resp.choices[0].message.content, resp.usage)
 ```ts
 import OpenAI from "openai";
 
-const client = new OpenAI({ baseURL: "http://localhost:8787/v1", apiKey: "x" });
+const client = new OpenAI({ baseURL: "http://localhost:8788/v1", apiKey: "x" });
 
 // streaming
 const s = await client.chat.completions.create({
@@ -165,20 +184,20 @@ console.log(r.choices[0].message.content);
 
 ```bash
 # Sync
-curl -s http://localhost:8787/v1/chat/completions \
+curl -s http://localhost:8788/v1/chat/completions \
   -H 'content-type: application/json' \
   -d '{"model":"free","messages":[{"role":"user","content":"hi"}]}'
 
 # Streaming (SSE; watch chunked text_delta events + [DONE])
-curl -sN http://localhost:8787/v1/chat/completions \
+curl -sN http://localhost:8788/v1/chat/completions \
   -H 'content-type: application/json' \
   -d '{"model":"auto","stream":true,"messages":[{"role":"user","content":"hi"}]}'
 
 # Other endpoints
-curl -s http://localhost:8787/v1/models     # aliases + live per-provider catalog
-curl -s http://localhost:8787/v1/health     # per-provider availability (latency, keys, cooldown)
-curl -s http://localhost:8787/v1/notes      # free-tier cheat sheet, as JSON
-curl -s http://localhost:8787/metrics       # Prometheus text format
+curl -s http://localhost:8788/v1/models     # aliases + live per-provider catalog
+curl -s http://localhost:8788/v1/health     # per-provider availability (latency, keys, cooldown)
+curl -s http://localhost:8788/v1/notes      # free-tier cheat sheet, as JSON
+curl -s http://localhost:8788/metrics       # Prometheus text format
 ```
 
 > With `server.auth.mode: bearer`, add `-H "authorization: Bearer <key>"`.
@@ -207,7 +226,7 @@ Any harness that can be pointed at a custom OpenAI base URL takes:
 {
   "provider": {
     "name": "freellm",
-    "base_url": "http://localhost:8787/v1",
+    "base_url": "http://localhost:8788/v1",
     "api_key": "x",
     "models": ["auto", "free", "code"]   // route aliases behave as model ids
   }
@@ -215,14 +234,14 @@ Any harness that can be pointed at a custom OpenAI base URL takes:
 ```
 
 `pi`: `pi serve`/agent config → add a model provider with `base_url` =
-`http://localhost:8787/v1`, `api_key: x`, and use `free`/`auto` as the model
+`http://localhost:8788/v1`, `api_key: x`, and use `free`/`auto` as the model
 id. (See your harness's provider docs — the router side needs nothing special.)
 
 ## Open WebUI
 
 1. Admin panel → **Settings → Pipelines / Custom Models** (or
    **Connections → OpenAI API** in newer builds).
-2. OpenAI API Base URL: `http://localhost:8787/v1` (use the router's
+2. OpenAI API Base URL: `http://localhost:8788/v1` (use the router's
    host:port — Open WebUI is usually in a container, so use the docker
    network name).
 3. API Key: `x` (or your bearer key).
@@ -237,7 +256,7 @@ id. (See your harness's provider docs — the router side needs nothing special.
 endpoints:
   custom:
     - name: Free LLM Router
-      baseUrl: http://localhost:8787/v1
+      baseUrl: http://localhost:8788/v1
       apiKey: x
       models:
         default: [auto, free, code]
@@ -251,9 +270,9 @@ endpoints:
 ```yaml
 model_list:
   - model_name: auto
-    litellm_params: {model: openai/auto, api_base: http://localhost:8787/v1, api_key: x}
+    litellm_params: {model: openai/auto, api_base: http://localhost:8788/v1, api_key: x}
   - model_name: free
-    litellm_params: {model: openai/free, api_base: http://localhost:8787/v1, api_key: x}
+    litellm_params: {model: openai/free, api_base: http://localhost:8788/v1, api_key: x}
 ```
 
 ## MCP server
@@ -267,7 +286,7 @@ for MCP clients (Zed, Claude, VS Code MCP) — either one is ~10 lines:
 # mcp-freellm.py — one tool: chat(model, messages) → text. stdio MCP server.
 import json, sys, urllib.request
 
-RO = "http://localhost:8787/v1/chat/completions"
+RO = "http://localhost:8788/v1/chat/completions"
 
 def tool_chat(args):
     body = json.dumps({
@@ -285,7 +304,7 @@ def tool_chat(args):
 ```
 
 **Option 2:** run the router behind any generic "OpenAI-as-MCP" adapter
-(`openai-mcp`, etc.) with `base_url=http://localhost:8787/v1` and expose model
+(`openai-mcp`, etc.) with `base_url=http://localhost:8788/v1` and expose model
 ids `free`/`auto`.
 
 ## Go (embed the core, no server)

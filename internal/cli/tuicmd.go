@@ -44,7 +44,7 @@ in-process (--local forces that).
 Examples:
   szmelc-router tui
   szmelc-router tui --tab usage --interval 1s
-  szmelc-router --url http://box:8787 tui`,
+  szmelc-router --url http://box:8788 tui`,
 	RunE: runTUI,
 }
 

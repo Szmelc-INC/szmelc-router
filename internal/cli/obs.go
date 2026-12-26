@@ -46,10 +46,13 @@ func ledgerPathFor(cfg *config.Config) string {
 func serverURL(cfg *config.Config) string {
 	u := pURL
 	if u == "" {
+		u = strings.TrimSuffix(strings.TrimSpace(os.Getenv("SZMELC_ROUTER_URL")), "/v1")
+	}
+	if u == "" {
 		u = os.Getenv("FREELLM_URL")
 	}
 	if u == "" {
-		host, port := "127.0.0.1", 8787
+		host, port := "127.0.0.1", 8788
 		if cfg != nil {
 			if cfg.Server.Port != 0 {
 				port = cfg.Server.Port

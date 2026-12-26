@@ -56,18 +56,18 @@ szmelc-router models --tier                   # route aliases + free-tier notes
 szmelc-router probe --provider pollinations   # 'pong' ping, latency, preview
 
 # 5) or run the OpenAI-compatible server
-szmelc-router serve --port 8787
+szmelc-router serve --port 8788
 ```
 
 ```bash
-curl -s http://localhost:8787/v1/chat/completions \
+curl -s http://localhost:8788/v1/chat/completions \
   -H 'content-type: application/json' \
   -d '{"model":"free","messages":[{"role":"user","content":"hi"}]}'
 ```
 
 ```python
 from openai import OpenAI
-c = OpenAI(base_url="http://localhost:8787/v1", api_key="x")
+c = OpenAI(base_url="http://localhost:8788/v1", api_key="x")
 print(c.chat.completions.create(
     model="auto",   # route alias — or "groq/openai/gpt-oss-120b", a bare id, …
     messages=[{"role": "user", "content": "hi"}]).choices[0].message.content)
@@ -111,8 +111,8 @@ retried one tier up. Every pick explains itself:
 
 ```bash
 szmelc-router route "refactor this Go service for concurrency" --all   # preview + why each model lost
-curl -si localhost:8787/v1/chat/completions -d '{"model":"agent","messages":[{"role":"user","content":"hi"}]}' | grep -i x-freellm-task
-curl -s localhost:8787/v1/route -d '{"model":"agent:code:4","messages":[{"role":"user","content":"x"}]}'
+curl -si localhost:8788/v1/chat/completions -d '{"model":"agent","messages":[{"role":"user","content":"hi"}]}' | grep -i x-freellm-task
+curl -s localhost:8788/v1/route -d '{"model":"agent:code:4","messages":[{"role":"user","content":"x"}]}'
 ```
 
 You can force the classification with `agent:code:4`, the `X-Freellm-Task`
@@ -175,7 +175,7 @@ limits:
 ```bash
 docker compose -f docker/docker-compose.zerokey.yml up --build
 # → g4f sidecar + python-example plugin + router, no accounts, no keys.
-curl -s http://localhost:8787/v1/chat/completions \
+curl -s http://localhost:8788/v1/chat/completions \
   -d '{"model":"free","messages":[{"role":"user","content":"hi"}]}'
 ```
 
@@ -206,7 +206,7 @@ providers:
   - {name: pollinations, impl: openailike, base_url: https://text.pollinations.ai/openai, kind: keyless}
   - {name: ollama,    impl: ollama,     base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}, kind: local}
   - {name: myscraper, impl: plugin, command: ["python3", "/opt/myscraper/server.py"], kind: plugin}
-server: {host: 0.0.0.0, port: 8787, auth: {mode: none}}
+server: {host: 0.0.0.0, port: 8788, auth: {mode: none}}
 ```
 
 Free-tier notes for every source live in `defaults/providers.yaml`

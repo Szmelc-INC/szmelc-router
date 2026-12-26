@@ -105,7 +105,7 @@ providers:
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `host` | string | `0.0.0.0` | bind address; `allow_insecure_upstream` unrelated — this is the router's own bind |
-| `port` | int 1..65535 | 8787 | |
+| `port` | int 1..65535 | 8788 | |
 | `auth.mode` | `none` \| `bearer` | `none` | |
 | `auth.keys` | `[]string` | `[]` | bearer tokens to accept (constant-time compare) |
 | `auth.names` | `map[string]string` | `{}` | optional human names → key (for per-route ACLs) |

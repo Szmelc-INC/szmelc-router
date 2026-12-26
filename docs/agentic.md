@@ -33,7 +33,7 @@ Ways to change it, from the narrowest scope to the widest:
 | Scope | How |
 |---|---|
 | one request | `"model": "agent:jako-tako"`, header `X-Freellm-Task-Mode: Jako Tako`, `metadata.task_mode`, or `chat --mode` / `route --mode` |
-| running server | `curl -X PUT localhost:8787/v1/route/mode -d '{"mode":"jako-tako"}'` (until restart; `GET` shows the current mode) |
+| running server | `curl -X PUT localhost:8788/v1/route/mode -d '{"mode":"jako-tako"}'` (until restart; `GET` shows the current mode) |
 | process | env `FREELLM_TASK_MODE=jako-tako` (beats the config file) |
 | permanent | `szmelc-router mode jako-tako` (writes `agentic.mode` to your config and keeps the rest of the file), or `agentic: {mode: jako-tako}` |
 
@@ -52,7 +52,7 @@ szmelc-router chat --model agent --via "explain CRDTs"     # route for real
 ```
 
 ```bash
-curl -si localhost:8787/v1/chat/completions -H 'content-type: application/json' \
+curl -si localhost:8788/v1/chat/completions -H 'content-type: application/json' \
   -d '{"model":"agent","messages":[{"role":"user","content":"hi"}]}' | grep -i x-freellm
 # X-Freellm-Routed-Via: google/gemini-flash-latest
 # X-Freellm-Task: mode=rozklad-jazdy; role=chat; complexity=1; tier=5; pick=google/gemini-flash-latest; source=heuristic; attempt=0

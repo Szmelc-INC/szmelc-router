@@ -282,7 +282,7 @@ func loadDefaults() (*Config, error) {
 		Providers: providersRaw.Providers,
 		Server: ServerConfig{
 			Host: "0.0.0.0",
-			Port: 8787,
+			Port: 8788,
 			Auth: AuthConfig{Mode: "none"},
 		},
 		Policies: PolicyConfig{
