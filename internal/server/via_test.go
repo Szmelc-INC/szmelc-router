@@ -1,0 +1,53 @@
+package server
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Szmelc-INC/szmelc-router/internal/config"
+)
+
+// The body's freellm_via must name the provider that answered, not the
+// requested chain entry, when a fallback served the request.
+func TestFreellmViaAfterFallback(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Model string `json:"model"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&q)
+		if q.Model == "dead" || q.Model == "fake/dead" {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`)
+	}))
+	t.Cleanup(up.Close)
+
+	s, err := New(&config.Config{
+		Providers: []config.Provider{{Name: "fake", Impl: "openailike", BaseURL: up.URL, Kind: "keyless"}},
+		Routes:    map[string][]string{"fb": {"fake/dead", "fake/live"}},
+		Policies:  config.PolicyConfig{CooldownShortSec: 1, CooldownLongSec: 1, MaxChainAttempts: 8},
+		Logging:   config.LoggingConfig{Level: "error"},
+	}, 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(ts.Close)
+
+	resp, out := post(t, ts.URL+"/v1/chat/completions",
+		`{"model":"fb","messages":[{"role":"user","content":"hi"}]}`, nil)
+	if resp.StatusCode != 200 {
+		t.Fatalf("%d %s", resp.StatusCode, out)
+	}
+	hdr := resp.Header.Get("X-Freellm-Routed-Via")
+	if !strings.Contains(hdr, "live") || !strings.Contains(out, `"freellm_via":"`+hdr+`"`) {
+		t.Errorf("header %q, body %s", hdr, out)
+	}
+}

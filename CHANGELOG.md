@@ -5,6 +5,10 @@ loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+- Non-stream body `freellm_via` names the provider that answered (same as
+  `X-Freellm-Routed-Via`), not the requested entry, after a fallback.
+
 ### Added
 - **WrAPI provider** `wrapi` (kind scraper — prompts leave the machine —,
   `${WRAPI_URL:-http://127.0.0.1:8787}/v1`, in no default route): web AI chats
