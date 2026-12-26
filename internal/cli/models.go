@@ -118,7 +118,15 @@ func modelsTextOut(cfg *config.Config, providers []config.Provider) error {
 	for _, p := range providers {
 		status := "ok"
 		if p.KeyEnv != "" {
-			if os.Getenv(p.KeyEnv) == "" {
+			// key_env may be a pipe-separated list ("A|B"); any set var counts.
+			hasKey := false
+			for _, v := range strings.Split(p.KeyEnv, "|") {
+				if strings.TrimSpace(os.Getenv(strings.TrimSpace(v))) != "" {
+					hasKey = true
+					break
+				}
+			}
+			if !hasKey {
 				status = "no-key"
 			}
 		}
