@@ -70,6 +70,9 @@ type RouteResult struct {
 	FullText string      // full text (accumulated from TextSink)
 	Attempts int         // upstream calls made (including failed ones)
 	Trail    []string    // entries skipped or failed before Via served
+	// Fallback is why Via is not the route's own answer: "declined" when
+	// the route's answer was a refusal and the local model answered.
+	Fallback string
 }
 
 // Route resolves the chain and walks it in order, returning the first

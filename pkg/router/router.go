@@ -271,6 +271,7 @@ func (r *Router) Route(
 		FinishReason:     result.Done.FinishReason,
 		PromptTokens:     result.Done.PromptTokens,
 		CompletionTokens: result.Done.CompletionTokens,
+		Fallback:         result.Fallback,
 	}
 	if sink == nil {
 		d.Text = result.FullText
@@ -344,6 +345,7 @@ func (r *Router) RouteWithOptions(
 		FinishReason:     result.Done.FinishReason,
 		PromptTokens:     result.Done.PromptTokens,
 		CompletionTokens: result.Done.CompletionTokens,
+		Fallback:         result.Fallback,
 	}
 	if sink == nil {
 		d.Text = result.FullText
@@ -363,6 +365,9 @@ type Done struct {
 	PromptTokens     int    `json:"prompt_tokens"`
 	CompletionTokens int    `json:"completion_tokens"`
 	Text             string `json:"text,omitempty"` // set when sink was nil
+	// Fallback is "declined" when the route's answer was a refusal and the
+	// local model (control refusal_local) answered instead.
+	Fallback string `json:"fallback,omitempty"`
 }
 
 // UpstreamErr is the typed error returned when all providers fail.
@@ -537,6 +542,7 @@ func (r *Router) RouteRaw(
 		FinishReason:     res.Done.FinishReason,
 		PromptTokens:     res.Done.PromptTokens,
 		CompletionTokens: res.Done.CompletionTokens,
+		Fallback:         res.Fallback,
 	}
 	return res.Via, d, nil
 }

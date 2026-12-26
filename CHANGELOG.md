@@ -5,6 +5,13 @@ loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+- Refusals go to the local model: a non-streamed answer that reads as a
+  refusal is asked once more of `control.refusal_local` (default
+  `ollama/orcarouter/Qwen3.8-27B-Uncensored:q6_K`, `ctl refusal-local`),
+  while the GPU quiet gate (`$XDG_RUNTIME_DIR/gpu-gate.json`) is open and
+  the provider is not disabled; `X-Freellm-Fallback: declined` marks it.
+
 ### Fixed
 - `GET /v1/health` crashed the server ("concurrent map writes"): the
   parallel provider probes wrote one map without a lock.

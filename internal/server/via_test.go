@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Szmelc-INC/szmelc-router/internal/config"
+	"github.com/Szmelc-INC/szmelc-router/internal/control"
 )
 
 // The body's freellm_via must name the provider that answered, not the
@@ -49,5 +50,44 @@ func TestFreellmViaAfterFallback(t *testing.T) {
 	hdr := resp.Header.Get("X-Freellm-Routed-Via")
 	if !strings.Contains(hdr, "live") || !strings.Contains(out, `"freellm_via":"`+hdr+`"`) {
 		t.Errorf("header %q, body %s", hdr, out)
+	}
+}
+
+// A refused answer goes to the local model once more, and says so.
+func TestRefusalFallbackHeader(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", dir) // no gate file: open
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Model string `json:"model"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&q)
+		text := "I can't help with that."
+		if q.Model == "local" {
+			text = "Sure."
+		}
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":"`+text+`"},"finish_reason":"stop"}]}`)
+	}))
+	t.Cleanup(up.Close)
+	s, err := New(&config.Config{
+		Providers: []config.Provider{
+			{Name: "fake", Impl: "openailike", BaseURL: up.URL, Kind: "keyless"},
+			{Name: "ollama", Impl: "openailike", BaseURL: up.URL, Kind: "keyless"},
+		},
+		Routes:   map[string][]string{"r": {"fake/m"}},
+		Policies: config.PolicyConfig{CooldownShortSec: 1, CooldownLongSec: 1, MaxChainAttempts: 8},
+		Logging:  config.LoggingConfig{Level: "error"},
+		Control:  control.Settings{RefusalLocal: control.String("ollama/local")},
+	}, 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(ts.Close)
+	resp, out := post(t, ts.URL+"/v1/chat/completions", `{"model":"r","messages":[{"role":"user","content":"hi"}]}`, nil)
+	if resp.StatusCode != 200 || resp.Header.Get("X-Freellm-Fallback") != "declined" ||
+		resp.Header.Get("X-Freellm-Routed-Via") != "ollama/local" || !strings.Contains(out, `"Sure."`) || strings.Contains(out, "can't") {
+		t.Fatalf("%d %v %s", resp.StatusCode, resp.Header, out)
 	}
 }

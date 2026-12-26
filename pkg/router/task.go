@@ -378,6 +378,7 @@ func (b *bufferedOut) stream() *core.StreamOut {
 		ToolSink:      func(tc core.ToolCall) { b.tools = append(b.tools, tc) },
 		ReasoningSink: func(s string) { b.reasoning.WriteString(s) },
 		ErrSink:       b.dst.ErrSink,
+		Meta:          b.dst.Meta,
 	}
 }
 
