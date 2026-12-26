@@ -133,7 +133,7 @@ func corsmw(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-ID, X-Freellm-Task, X-Freellm-Task-Mode, X-Freellm-Session, X-Freellm-Profile, X-Freellm-Fallback, X-Freellm-Forever, X-Freellm-Max-Attempts, X-Freellm-Tags")
-		w.Header().Set("Access-Control-Expose-Headers", "X-Freellm-Routed-Via, X-Freellm-Task, X-Freellm-Task-Reason, X-Freellm-Request-Id, X-Freellm-Session, X-Freellm-Attempts")
+		w.Header().Set("Access-Control-Expose-Headers", "X-Freellm-Routed-Via, X-Freellm-Task, X-Freellm-Task-Reason, X-Freellm-Request-Id, X-Freellm-Session, X-Freellm-Attempts, X-Freellm-Fallback-Reason")
 		w.Header().Set("Access-Control-Max-Age", "86400")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)

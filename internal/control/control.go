@@ -81,8 +81,15 @@ type Settings struct {
 	MaxAttempts   int      `yaml:"max_attempts,omitempty" json:"max_attempts,omitempty"`
 	MaxWaitSec    int      `yaml:"max_wait_s,omitempty" json:"max_wait_s,omitempty"`
 	Escalate      *string  `yaml:"escalate,omitempty" json:"escalate,omitempty"`
-	Hooks         Hooks    `yaml:"hooks,omitempty" json:"hooks,omitempty"`
+	// RefusalLocal is the provider/model a non-streamed request goes to once
+	// more when its answer reads as a refusal ("I can't help with that"),
+	// while the GPU quiet gate is open; nil: DefaultRefusalLocal, "": none.
+	RefusalLocal *string `yaml:"refusal_local,omitempty" json:"refusal_local,omitempty"`
+	Hooks        Hooks   `yaml:"hooks,omitempty" json:"hooks,omitempty"`
 }
+
+// DefaultRefusalLocal is the uncensored model on the local GPU.
+const DefaultRefusalLocal = "ollama/srchmnmichael/Qwen3.8-Uncensored:q4_K_M"
 
 // Merge overlays o on s: set fields of o win, lists replace.
 func (s Settings) Merge(o Settings) Settings {
@@ -116,6 +123,9 @@ func (s Settings) Merge(o Settings) Settings {
 	}
 	if o.Escalate != nil {
 		out.Escalate = o.Escalate
+	}
+	if o.RefusalLocal != nil {
+		out.RefusalLocal = o.RefusalLocal
 	}
 	if o.Hooks.PreCall != nil {
 		out.Hooks.PreCall = o.Hooks.PreCall
@@ -155,6 +165,7 @@ type Resolved struct {
 	MaxWait       time.Duration `json:"-"`
 	MaxWaitSec    int           `json:"max_wait_s,omitempty"`
 	Escalate      string        `json:"escalate,omitempty"`
+	RefusalLocal  string        `json:"refusal_local,omitempty"`
 	Hooks         Hooks         `json:"hooks"`
 }
 
@@ -205,6 +216,10 @@ func (s Settings) Resolve(o Override) Resolved {
 	r.MaxWaitSec = s.MaxWaitSec
 	r.MaxWait = time.Duration(s.MaxWaitSec) * time.Second
 	r.Hooks = s.Hooks
+	r.RefusalLocal = DefaultRefusalLocal
+	if s.RefusalLocal != nil {
+		r.RefusalLocal = strings.TrimSpace(*s.RefusalLocal)
+	}
 	if o.Fallback != nil {
 		r.Fallback = *o.Fallback
 	}

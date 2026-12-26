@@ -3,12 +3,15 @@ package router
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/Szmelc-INC/szmelc-router/internal/control"
 	"github.com/Szmelc-INC/szmelc-router/internal/core"
+	"github.com/Szmelc-INC/szmelc-router/internal/gpugate"
 	"github.com/Szmelc-INC/szmelc-router/internal/ledger"
+	"github.com/Szmelc-INC/szmelc-router/internal/refusal"
 )
 
 // Limiter is a client-side quota budget consulted before every upstream
@@ -133,6 +136,13 @@ func (r *Router) dispatch(ctx context.Context, selector string, req *core.ChatRe
 	}
 	ctx = core.WithCallOptions(ctx, opts)
 
+	// A non-streamed answer is held back until it is known not to be a
+	// refusal that the local model should get once more (refuseLocal).
+	var held *bufferedOut
+	if !req.Stream && out != nil && res.Fallback && res.RefusalLocal != "" {
+		held = newBufferedOut(out)
+		out = held.stream()
+	}
 	started := false
 	if out != nil {
 		out = watchStarted(out, &started)
@@ -198,6 +208,16 @@ func (r *Router) dispatch(ctx context.Context, selector string, req *core.ChatRe
 	}
 	if err != nil && rounds > 1 {
 		err = fmt.Errorf("forever mode gave up after %d rounds (%s waiting): %w", rounds, waited.Round(time.Second), err)
+	}
+	if err == nil && !req.Stream && res.Fallback && ctx.Err() == nil {
+		if fb, fbHeld := r.refuseLocal(ctx, res.RefusalLocal, selector, req, result, held); fb != nil {
+			attempts += fb.Attempts
+			fb.Attempts = attempts
+			result, held = fb, fbHeld
+		}
+	}
+	if held != nil && err == nil {
+		held.flush(result.Via)
 	}
 
 	if ev != nil {
@@ -326,4 +346,55 @@ func (r *Router) Unavailable(ctx context.Context) map[string]string {
 		}
 	}
 	return out
+}
+
+// refuseLocal asks the local model (target, "provider/model") once more
+// when the answer of result reads as a refusal: on a non-streamed request,
+// while the GPU quiet gate is open and the operator gate lets the provider
+// through (szmelc-router ctl disable ollama turns it off). held is the
+// held-back output of result (nil: result.FullText has it). It returns the
+// local model's result and its held output, or nil when the answer stands.
+func (r *Router) refuseLocal(ctx context.Context, target, selector string, req *core.ChatRequest, result *core.RouteResult, held *bufferedOut) (*core.RouteResult, *bufferedOut) {
+	prov, model, ok := strings.Cut(target, "/")
+	if !ok || prov == "" || model == "" || result == nil {
+		return nil, nil
+	}
+	text := result.FullText
+	if held != nil {
+		if len(held.tools) > 0 {
+			return nil, nil
+		}
+		text = held.text.String()
+	}
+	if !refusal.Is(text) {
+		return nil, nil
+	}
+	if from, _, _ := strings.Cut(result.Via, "/"); strings.EqualFold(from, prov) {
+		return nil, nil // the local model itself declined
+	}
+	if _, exists := r.core.Provider(prov); !exists {
+		return nil, nil
+	}
+	if g := gpugate.Read(); !g.Open {
+		slog.Info("refusal: the GPU is quiet, the answer stands", "via", result.Via, "gate", g.Reason)
+		return nil, nil
+	}
+	var out *core.StreamOut
+	var fbHeld *bufferedOut
+	if held != nil {
+		fbHeld = newBufferedOut(held.dst)
+		out = fbHeld.stream()
+	}
+	c := *req
+	c.Model = model
+	sel := core.ModelSelector{Name: selector, Chain: []core.Model{{Provider: prov, ID: model}}}
+	fb, err := r.core.Route(ctx, sel, &c, out)
+	if err != nil {
+		slog.Warn("refusal: the local model failed, the answer stands", "via", result.Via, "local", target, "err", err)
+		return nil, nil
+	}
+	slog.Info("refusal: answered by the local model", "declined", result.Via, "via", fb.Via)
+	fb.Trail = append(append(append([]string{}, result.Trail...), result.Via+": declined, asked "+fb.Via), fb.Trail...)
+	fb.Fallback = "declined"
+	return fb, fbHeld
 }

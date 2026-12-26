@@ -199,6 +199,20 @@ func init() {
 			}
 			return nil
 		}),
+		sub("refusal-local <provider/model>|off|default", "Where a refused answer is asked once more (the local GPU model)", cobra.ExactArgs(1), func(a []string, s *control.Settings) error {
+			switch a[0] {
+			case "default":
+				s.RefusalLocal = nil
+			case "none", "off":
+				s.RefusalLocal = control.String("")
+			default:
+				if !strings.Contains(a[0], "/") {
+					return fmt.Errorf("refusal-local: want provider/model, off or default")
+				}
+				s.RefusalLocal = control.String(a[0])
+			}
+			return nil
+		}),
 		hookCmd,
 		cooldownsCmd,
 	)
@@ -270,6 +284,7 @@ func printControl(where string, v ctlView) {
 	fmt.Printf("  forever         %s%s\n", onoff(e.Forever), src(v.Settings.Forever))
 	fmt.Printf("  enforce limits  %s%s\n", onoff(e.EnforceLimits), src(v.Settings.EnforceLimits))
 	fmt.Printf("  escalate        %s\n", dash(e.Escalate))
+	fmt.Printf("  refusal local   %s\n", dash(e.RefusalLocal))
 	fmt.Printf("  max attempts    %s\n", zeroDash(e.MaxAttempts))
 	fmt.Printf("  max wait        %s\n", zeroDash(e.MaxWaitSec, "s"))
 	fmt.Printf("  disabled        %s\n", dash(strings.Join(e.Disabled, ", ")))
