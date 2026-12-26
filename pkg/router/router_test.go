@@ -266,3 +266,30 @@ func TestPkgRouterProvidersList(t *testing.T) {
 		t.Errorf("providers count = %d, want 2", len(provs))
 	}
 }
+
+// A provider's Timeout (config timeout_s) wins over the router default;
+// providers without one keep the default (SZTAB T-0192).
+func TestPkgRouterPerProviderTimeout(t *testing.T) {
+	r, err := router.New(router.Config{
+		Providers: []router.ProviderConfig{
+			{Name: "slow", Impl: "openailike", BaseURL: "http://127.0.0.1:1", Kind: "scraper", Timeout: 300 * time.Second},
+			{Name: "fast", Impl: "openailike", BaseURL: "http://127.0.0.1:1", Kind: "keyed", KeyEnv: "X_KEY"},
+		},
+		Routes:  map[string][]string{"auto": {"slow/any-model", "fast/any-model"}},
+		Timeout: 120 * time.Second,
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	slow, ok := r.Core().Provider("slow")
+	if !ok {
+		t.Fatal("slow not registered")
+	}
+	if got := slow.(interface{ Timeout() time.Duration }).Timeout(); got != 300*time.Second {
+		t.Errorf("slow timeout = %v, want 5m", got)
+	}
+	fast, _ := r.Core().Provider("fast")
+	if got := fast.(interface{ Timeout() time.Duration }).Timeout(); got != 120*time.Second {
+		t.Errorf("fast timeout = %v, want the 2m default", got)
+	}
+}

@@ -252,6 +252,14 @@ func (r *Router) Route(ctx context.Context, sel ModelSelector, req *ChatRequest,
 
 			// Apply cooldown.
 			cd := r.cooldownFor(err)
+			// A provider may cap its own cooldowns (CooldownCap): a failure
+			// class worth an hour elsewhere is minutes for a source that
+			// recovers on its own.
+			if c, ok := prov.(CooldownCap); ok {
+				if max := c.MaxCooldown(); max > 0 && cd > max {
+					cd = max
+				}
+			}
 			r.cooldown.Set(ctx, via, cd)
 			noteCooldown(cd)
 			info.Err, info.Cooldown = err, cd

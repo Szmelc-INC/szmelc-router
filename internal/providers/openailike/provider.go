@@ -35,8 +35,10 @@ type Provider struct {
 	name    string
 	baseURL string // e.g. "https://api.groq.com/openai/v1"
 	kind    core.Kind
-	header  string // non-standard auth header name; "" = use Authorization: Bearer
-	kindStr string // "keyless" | "keyed" | …
+	header  string        // non-standard auth header name; "" = use Authorization: Bearer
+	keyEnv  string        // env var(s) named in the config; "" = none
+	maxCool time.Duration // cap on this provider's cooldowns (0: none)
+	kindStr string        // "keyless" | "keyed" | …
 
 	keySrc  core.KeySource // may be nil
 	keyIdx  int
@@ -65,6 +67,8 @@ func New(p config.Provider, ks core.KeySource, timeout time.Duration) *Provider 
 		baseURL: strings.TrimRight(p.BaseURL, "/"),
 		kind:    kind,
 		header:  p.Header,
+		keyEnv:  p.KeyEnv,
+		maxCool: time.Duration(p.CooldownMaxS) * time.Second,
 		kindStr: strings.ToLower(p.Kind),
 		keySrc:  ks,
 		client: &http.Client{
@@ -213,6 +217,11 @@ func (p *Provider) Available(ctx context.Context) *core.Availability {
 	// Keyless: always available (no key check).
 	if p.kind == core.KindKeyless || p.kind == core.KindScraper || p.kind == core.KindLocal {
 		return &core.Availability{OK: true, Reason: "keyless/local", KeyCount: 0}
+	}
+	// A sidecar (another router, a local daemon such as WRAPI) needs a key
+	// only when its config names one: without key_env it is reachable as is.
+	if p.kind == core.KindSidecar && strings.TrimSpace(p.keyEnv) == "" {
+		return &core.Availability{OK: true, Reason: "sidecar, no key needed", KeyCount: 0}
 	}
 	if p.keySrc == nil {
 		return &core.Availability{OK: false, Reason: "no key source configured"}
@@ -743,3 +752,10 @@ func (p *Provider) consumeJSON(body io.Reader, out *core.StreamOut, model string
 
 	return done, nil
 }
+
+// MaxCooldown caps this provider's cooldowns at its config's cooldown_max_s
+// (0: no cap). The router applies it on top of the status-class policy.
+func (p *Provider) MaxCooldown() time.Duration { return p.maxCool }
+
+// Timeout is the per-request timeout this provider was built with.
+func (p *Provider) Timeout() time.Duration { return p.timeout }

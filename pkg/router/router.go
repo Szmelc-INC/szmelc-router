@@ -52,6 +52,8 @@ type ProviderConfig struct {
 	Kind    string // "keyless" | "keyed" | "local" | …
 	KeyEnv  string // env var name holding the API key
 	Header  string // non-standard auth header name
+	// Timeout overrides cfg.Timeout for this provider (0: the default).
+	Timeout time.Duration
 	// Plugin fields (used when Impl == "plugin")
 	Command []string
 	Env     map[string]string
@@ -143,17 +145,24 @@ func New(cfg Config) (*Router, error) {
 	// Instantiate providers.
 	provMap := make(map[string]core.Provider, len(cfg.Providers))
 	for _, pc := range cfg.Providers {
+		// A provider's own timeout wins over the router default; slow
+		// sources (web-AI sidecars, chains) would otherwise be cut at a
+		// default sized for plain APIs.
+		pt := pc.Timeout
+		if pt <= 0 {
+			pt = cfg.Timeout
+		}
 		var prov core.Provider
 		switch strings.ToLower(pc.Impl) {
 		case "openailike", "":
 			cp, _ := intCfg.ProviderByName(pc.Name)
-			prov = openailike.New(cp, keySrc, cfg.Timeout)
+			prov = openailike.New(cp, keySrc, pt)
 		case "ollama":
 			cp, _ := intCfg.ProviderByName(pc.Name)
-			prov = ollama.New(cp, cfg.Timeout)
+			prov = ollama.New(cp, pt)
 		case "g4fbridge":
 			cp, _ := intCfg.ProviderByName(pc.Name)
-			prov = g4fbridge.New(cp, keySrc, cfg.Timeout)
+			prov = g4fbridge.New(cp, keySrc, pt)
 		case "plugin":
 			cp, _ := intCfg.ProviderByName(pc.Name)
 			prov = pluginproc.New(cp, nil) // nil logger = slog.Default()
@@ -558,6 +567,7 @@ func NewFromConfig(cfg *config.Config, timeout time.Duration) (*Router, error) {
 				Kind:    p.Kind,
 				KeyEnv:  p.KeyEnv,
 				Header:  p.Header,
+				Timeout: time.Duration(p.TimeoutS) * time.Second,
 			})
 		case "ollama":
 			pcs = append(pcs, ProviderConfig{
@@ -566,6 +576,7 @@ func NewFromConfig(cfg *config.Config, timeout time.Duration) (*Router, error) {
 				BaseURL: p.BaseURL,
 				Kind:    p.Kind,
 				KeyEnv:  p.KeyEnv,
+				Timeout: time.Duration(p.TimeoutS) * time.Second,
 			})
 		case "g4fbridge":
 			pcs = append(pcs, ProviderConfig{
@@ -574,6 +585,7 @@ func NewFromConfig(cfg *config.Config, timeout time.Duration) (*Router, error) {
 				BaseURL: p.BaseURL,
 				Kind:    p.Kind,
 				KeyEnv:  p.KeyEnv,
+				Timeout: time.Duration(p.TimeoutS) * time.Second,
 			})
 		case "plugin":
 			pcs = append(pcs, ProviderConfig{

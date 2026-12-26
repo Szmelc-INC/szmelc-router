@@ -663,3 +663,37 @@ func TestRouterDeduplication(t *testing.T) {
 		t.Errorf("text = %q, want once", text.String())
 	}
 }
+
+// A provider that caps its cooldowns must not sit out the long default: a
+// 403 (an hour elsewhere) is cut to the cap, so one failure from a web-AI
+// sidecar does not remove it from the chain for an hour (SZTAB T-0192).
+func TestRouterCooldownCap(t *testing.T) {
+	s1 := jsonSrv(t, 403, "")
+	defer s1.Close()
+	s2 := jsonSrv(t, 200, "ok")
+	defer s2.Close()
+	s3 := jsonSrv(t, 200, "ok")
+	defer s3.Close()
+
+	// prov1 with a 2 s cap; the router's long cooldown is 10 s.
+	cp := config.Provider{Name: "prov1", Impl: "openailike", BaseURL: s1.URL, Kind: "keyless", CooldownMaxS: 2}
+	provs := map[string]core.Provider{
+		"prov1": openailike.New(cp, &fakeKS{}, 5*time.Second),
+		"prov2": makeProvider(t, "prov2", s2.URL, "keyless", nil),
+		"prov3": makeProvider(t, "prov3", s3.URL, "keyless", nil),
+	}
+	policy := core.NewDefaultRoutePolicy(map[string][]string{"auto": {"prov1/model-a", "prov2/model-b", "prov3/model-c"}},
+		[]string{"prov1", "prov2", "prov3"}, "auto")
+	cooldown := core.NewInMemCooldown()
+	r := core.NewRouter(core.RouterOpts{Providers: provs, RoutePolicy: policy, Cooldown: cooldown,
+		Short: time.Second, Long: 10 * time.Second, MaxAtt: 8})
+
+	req := &core.ChatRequest{Model: "model-a", Messages: []core.Message{{Role: core.RoleUser, Content: "Hi"}}}
+	if _, err := r.Route(context.Background(), core.ModelSelector{Name: "auto"}, req, nil); err != nil {
+		t.Fatalf("route: %v", err)
+	}
+	rem := cooldown.Remaining(context.Background(), "prov1/model-a")
+	if rem > 2*time.Second || rem <= 0 {
+		t.Errorf("capped cooldown = %v, want (0, 2s]", rem)
+	}
+}

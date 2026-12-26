@@ -350,7 +350,7 @@ providers:
   - name: llmcycle
     impl: openailike
     base_url: "${LLMCYCLE_URL:-http://localhost:8000}"
-    kind: sidecar
+    kind: sidecar                 # without key_env a sidecar needs no key (it is not "unavailable")
     allow_insecure_upstream: true  # local sidecar: loopback base_url is the point
     weight: 50
     notes: "Sidecar router you run yourself; its limits are the sum of your keys."
@@ -360,6 +360,8 @@ providers:
     base_url: "${WRAPI_URL:-http://127.0.0.1:8787}/v1"
     kind: scraper                  # prompts go to web chats (Google, ChatGPT…), not local hardware
     allow_insecure_upstream: true  # the daemon runs on loopback
+    timeout_s: 300                 # web AIs answer in 10-90 s, chains longer; the 120 s default cuts them
+    cooldown_max_s: 120            # a site's own 4xx/5xx is a hiccup, not an hour of cooldown
     weight: 5
     headers: {X-Szmelc-Hop: szmelc-router}   # loop guard: WrAPI never hands this back to a router
     notes: "WrAPI daemon (web AI chats through a real browser: wrapi/auto, wrapi/pool, wrapi/google-ai). Keyless, slow (10-90 s), in no default route; ask for it by name."
