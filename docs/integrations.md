@@ -41,7 +41,9 @@ name or put it at the end of your own route. Its kind is `scraper`, not
 "keep it on this machine" never pick it. The router's client timeout (120 s)
 and cooldowns apply, so WrAPI's multi-step `chain/…` models mostly do not fit
 through it. A WrAPI with a `token` needs your own `wrapi` entry with
-`kind: keyed` and `key_env: WRAPI_TOKEN`. Both default to port 8787, so
+`kind: keyed` and `key_env: WRAPI_TOKEN`; an entry of your own replaces the
+built-in one whole, so keep its `headers: {X-Szmelc-Hop: szmelc-router}`
+(the loop guard). Both default to port 8787, so
 run the router on another one when WrAPI runs too (`--port 8788`, which is
 what WrAPI expects). A loop guard keeps the two from bouncing a request
 forever: the `wrapi` provider sends `X-Szmelc-Hop: szmelc-router`, WrAPI
