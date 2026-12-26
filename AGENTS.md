@@ -134,7 +134,7 @@ defaults, then `${ENV_VAR}` expansion + a `.env` loader.
 
 ```yaml
 routes:                      # alias -> ordered chain (data, mirrors old DEFAULT_ALIASES)
-  auto:  [google/gemini-2.5-flash, groq/llama-3.3-70b-versatile, …]
+  auto:  [google/gemini-2.5-flash, groq/openai/gpt-oss-120b, …]
   free:  [g4fbridge/gpt-4o-mini, ollama/llama3.2:3b]
   …
 providers:                   # every source is a config entry (none hardcoded)
@@ -264,7 +264,7 @@ all `--help` texts complete; `make install` gives a working binary;
     non-streaming exact OpenAI shapes (chunk `chat.completion.chunk`, `[DONE]`,
     non-stream `chat.completion` with `usage` when upstream provides tokens,
     `-1` otherwise), tool-call chunks, error envelope on failure.
-    Extra non-breaking header `X-Freellm-Routed-Via: groq/llama-3.3-70b-versatile`.
+    Extra non-breaking header `X-Freellm-Routed-Via: groq/openai/gpt-oss-120b`.
   - `GET /v1/models` (aliases + live catalogs, `owned_by` per provider).
   - `GET /v1/health` + `/healthz` (per-provider availability — upgraded:
     include latency + last error, not just booleans).

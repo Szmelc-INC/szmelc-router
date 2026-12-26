@@ -42,7 +42,7 @@ client = OpenAI(base_url="http://localhost:8787/v1", api_key="x")  # any string 
 
 # Streaming
 stream = client.chat.completions.create(
-    model="auto",   # or "free", "groq/llama-3.3-70b-versatile", …
+    model="auto",   # or "free", "groq/openai/gpt-oss-120b", …
     messages=[{"role": "user", "content": "hello"}],
     stream=True,
 )
@@ -214,14 +214,14 @@ r, _ := router.New(router.Config{
         {Name: "groq", BaseURL: "https://api.groq.com/openai/v1", KeyEnv: "GROQ_API_KEY", Kind: "keyed"},
         {Name: "poll", BaseURL: "https://text.pollinations.ai/openai", Kind: "keyless"},
     },
-    Routes: map[string][]string{"auto": {"groq/llama-3.3-70b-versatile", "poll/llama"}},
+    Routes: map[string][]string{"auto": {"groq/openai/gpt-oss-120b", "poll/llama"}},
 })
 
 var out string
 via, done, err := r.Route(ctx, "auto",
     []router.Message{{Role: "user", Content: "Say hi."}}, "",
     func(s string) { out += s })
-// via  = "groq/llama-3.3-70b-versatile" (the provider that served)
+// via  = "groq/openai/gpt-oss-120b" (the provider that served)
 // done = finish info + token counts when the upstream reports them
 // (full runnable version: example/embed.go)
 ```
