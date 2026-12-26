@@ -5,6 +5,10 @@ loosely follows Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+- `GET /v1/health` crashed the server ("concurrent map writes"): the
+  parallel provider probes wrote one map without a lock.
+
 ### Changed
 - Default port is now 8788 (was 8787, which is WrAPI's): `serve`, the CLI
   client and `env` no longer point at WrAPI when no port is configured.
