@@ -20,7 +20,7 @@ func TestDefaultsHaveWrapiOutsideRoutes(t *testing.T) {
 	if found == nil {
 		t.Fatal("no wrapi provider in defaults")
 	}
-	if found.Kind != "local" || found.Headers["X-Szmelc-Hop"] != "szmelc-router" {
+	if found.Kind != "scraper" || !found.AllowInsecureUpstream || found.Headers["X-Szmelc-Hop"] != "szmelc-router" {
 		t.Errorf("wrapi = %+v", *found)
 	}
 	// Slow browser answers must never be part of a default chain.

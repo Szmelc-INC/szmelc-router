@@ -358,10 +358,11 @@ providers:
   - name: wrapi
     impl: openailike
     base_url: "${WRAPI_URL:-http://127.0.0.1:8787}/v1"
-    kind: local
+    kind: scraper                  # prompts go to web chats (Google, ChatGPT…), not local hardware
+    allow_insecure_upstream: true  # the daemon runs on loopback
     weight: 5
     headers: {X-Szmelc-Hop: szmelc-router}   # loop guard: WrAPI never hands this back to a router
-    notes: "WrAPI daemon (web AI chats through a real browser: wrapi/auto, wrapi/pool, wrapi/google-ai, wrapi/chain/NAME). Keyless, slow (10-90 s), in no default route; ask for it by name."
+    notes: "WrAPI daemon (web AI chats through a real browser: wrapi/auto, wrapi/pool, wrapi/google-ai). Keyless, slow (10-90 s), in no default route; ask for it by name."
 
   - name: freellmapi
     impl: openailike
