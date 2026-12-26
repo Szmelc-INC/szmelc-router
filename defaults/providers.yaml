@@ -94,7 +94,7 @@ providers:
   - name: google
     impl: openailike
     base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
-    key_env: "GOOGLE_API_KEY|GEMINI_API_KEY"
+    key_env: "GEMINI_API_KEY|GOOGLE_API_KEY"
     kind: keyed
     weight: 100
     # uses standard `Authorization: Bearer` (Google no longer accepts x-goog-api-key on this endpoint)

@@ -36,7 +36,7 @@ All free under each vendor's ToS for the free tier; limits per key, per day.
 
 | Provider (env key) | Free cap (vendor-published) | Models worth routing |
 |---|---|---|
-| **Google AI Studio** `GOOGLE_API_KEY` | ~10–15 req/min, ~250 req/day (varies by model) | `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`, `gemini-2.0-flash`, newer `gemini-3-*` previews |
+| **Google AI Studio** `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | ~10–15 req/min, ~250 req/day (varies by model) | `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`, `gemini-2.0-flash`, newer `gemini-3-*` previews |
 | **Groq** `GROQ_API_KEY` | ~14,400 req/day, 1M tokens/day (per-model caps) | `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b` (Llama 3.x ids were retired, 404) |
 | **OpenRouter** `OPENROUTER_API_KEY` | models tagged `:free`: 50 req/day, 1,000 req/mo (2,000/mo after $10 lifetime credits) | any `<vendor>/<model>:free` on openrouter.ai (DeepSeek, Qwen, Llama, GLM, Kimi …) |
 | **Cerebras** `CEREBRAS_API_KEY` | ~3,000 req/day free dev tier | `llama3.1-8b`, `llama-3.3-70b` (when available), `qwen3-*` |

@@ -569,3 +569,99 @@ func TestProviderStreamOutInterface(t *testing.T) {
 	// Ensure Provider satisfies core.Provider interface.
 	var _ core.Provider = (*openailike.Provider)(nil)
 }
+
+// geminiBadKey is the body Gemini's OpenAI-compatible endpoint returned for
+// an invalid key on 2026-12-26: HTTP 400, not 401. geminiBadKeyInfo is the
+// longer variant with an ErrorInfo reason.
+const (
+	geminiBadKey     = `[{"error":{"code":400,"message":"Please pass a valid API key","status":"INVALID_ARGUMENT"}}]`
+	geminiBadKeyInfo = `[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com"}]}}]`
+)
+
+func pingReq() *core.ChatRequest {
+	return &core.ChatRequest{Model: "m", Messages: []core.Message{{Role: core.RoleUser, Content: "x"}}}
+}
+
+func TestProviderRotatesPastRejectedKey(t *testing.T) {
+	var mu sync.Mutex
+	var seen []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		mu.Lock()
+		seen = append(seen, auth)
+		mu.Unlock()
+		if auth == "Bearer sk-stale" {
+			w.WriteHeader(400)
+			w.Write([]byte(geminiBadKey))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`))
+	}))
+	defer srv.Close()
+
+	prov, _ := newProv(t, "gem", srv.URL, "keyed", "A|B", "", []string{"sk-stale", "sk-good"})
+	var metaStatus []int
+	out := &core.StreamOut{Meta: func(status int, _ *core.RateLimit) { metaStatus = append(metaStatus, status) }}
+	for i := 0; i < 3; i++ {
+		if _, err := prov.Stream(context.Background(), pingReq(), out); err != nil {
+			t.Fatalf("call %d: %v", i, err)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	// 1st call: stale (400) then good; later calls skip the remembered stale key.
+	want := []string{"Bearer sk-stale", "Bearer sk-good", "Bearer sk-good", "Bearer sk-good"}
+	if strings.Join(seen, ",") != strings.Join(want, ",") {
+		t.Fatalf("keys tried = %v, want %v", seen, want)
+	}
+	// Meta reports only each call's final response.
+	if len(metaStatus) != 3 || metaStatus[0] != 200 {
+		t.Fatalf("meta statuses = %v, want three 200s", metaStatus)
+	}
+}
+
+func TestProviderGeneric400DoesNotRotate(t *testing.T) {
+	var calls int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt64(&calls, 1)
+		w.WriteHeader(400)
+		w.Write([]byte(`{"error":{"message":"model not found"}}`))
+	}))
+	defer srv.Close()
+
+	prov, _ := newProv(t, "p400", srv.URL, "keyed", "A|B", "", []string{"k1", "k2"})
+	_, err := prov.Stream(context.Background(), pingReq(), nil)
+	ue, ok := core.IsUpstreamErr(err)
+	if !ok || ue.Status != 400 {
+		t.Fatalf("err = %v, want HTTP 400 UpstreamErr", err)
+	}
+	if n := atomic.LoadInt64(&calls); n != 1 {
+		t.Fatalf("upstream calls = %d, want 1 (no key rotation on a request error)", n)
+	}
+}
+
+func TestProviderAllKeysRejectedIsAuthError(t *testing.T) {
+	var calls int64
+	var body atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt64(&calls, 1)
+		w.WriteHeader(400)
+		w.Write([]byte(body.Load().(string)))
+	}))
+	defer srv.Close()
+
+	for i, keys := range [][]string{{"only"}, {"k1", "k2"}} {
+		atomic.StoreInt64(&calls, 0)
+		body.Store([]string{geminiBadKey, geminiBadKeyInfo}[i])
+		prov, _ := newProv(t, "gem", srv.URL, "keyed", "A", "", keys)
+		_, err := prov.Stream(context.Background(), pingReq(), nil)
+		ue, ok := core.IsUpstreamErr(err)
+		if !ok || ue.Status != 401 || !strings.Contains(ue.Msg, "API key rejected") {
+			t.Fatalf("keys=%v: err = %v, want 401 'API key rejected'", keys, err)
+		}
+		if n := atomic.LoadInt64(&calls); n != int64(len(keys)) {
+			t.Fatalf("keys=%v: upstream calls = %d, want one per key", keys, n)
+		}
+	}
+}

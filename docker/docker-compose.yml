@@ -20,7 +20,7 @@ services:
     environment:
       # Free-tier keys — uncomment / fill as needed (all optional).
       # GROQ_API_KEY:  ${GROQ_API_KEY:-}
-      # GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      # GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       # Remote sidecars reachable only from inside this network:
       G4F_URL: http://g4f:5000

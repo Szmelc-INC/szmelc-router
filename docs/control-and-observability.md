@@ -227,7 +227,7 @@ answer=$(szmelc-router exec -q "one word: capital of France") || exit $?
 git diff | szmelc-router ask -m code "review this diff"
 szmelc-router exec -f spec.md -f main.go "find the bug" --json | jq -r .text
 szmelc-router exec --profile auto --deadline 1h "…"        # never give up within 1h
-szmelc-router exec --profile control -m groq/llama-3.3-70b-versatile "…"
+szmelc-router exec --profile control -m groq/openai/gpt-oss-120b "…"
 ```
 
 `exec` reads piped stdin as context. If a harness keeps a stdin pipe open
