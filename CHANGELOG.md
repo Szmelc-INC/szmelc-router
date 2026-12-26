@@ -6,6 +6,13 @@ loosely follows Keep a Changelog.
 ## [Unreleased]
 
 ### Fixed
+- The server dropped provider `headers` and `proxy` while building its router
+  (`NewFromConfig`): the `wrapi` loop guard header and per-provider proxies
+  were never sent. Both are now kept.
+- Loop guard travels: a provider with an `X-Szmelc-Hop` header sends the
+  incoming hops plus its own (`wrapi,szmelc-router`), so WrAPI → router →
+  WrAPI is refused by WrAPI; an upstream `508` gets no cooldown and the chain
+  moves on.
 - Non-stream body `freellm_via` names the provider that answered (same as
   `X-Freellm-Routed-Via`), not the requested entry, after a fallback.
 
