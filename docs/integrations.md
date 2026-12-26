@@ -41,13 +41,46 @@ name or put it at the end of your own route. Its kind is `scraper`, not
 "keep it on this machine" never pick it. The router's client timeout (120 s)
 and cooldowns apply, so WrAPI's multi-step `chain/…` models mostly do not fit
 through it. A WrAPI with a `token` needs your own `wrapi` entry with
-`kind: keyed` and `key_env: WRAPI_TOKEN`. Both default to port 8787, so
+`kind: keyed` and `key_env: WRAPI_TOKEN`; an entry of your own replaces the
+built-in one whole, so keep its `headers: {X-Szmelc-Hop: szmelc-router}`
+(the loop guard). Both default to port 8787, so
 run the router on another one when WrAPI runs too (`--port 8788`, which is
 what WrAPI expects). A loop guard keeps the two from bouncing a request
 forever: the `wrapi` provider sends `X-Szmelc-Hop: szmelc-router`, WrAPI
 then neither lists nor serves its `router/…` models, and the router answers
 `508 Loop Detected` to any request that already passed through it (a router
 whose `wrapi` entry points at itself included).
+
+### One pool: the contract between the two
+
+| | szmelc-router | WrAPI |
+|---|---|---|
+| its models in the other | `router/<route>` or `router/<provider>/<model>` (stateless passthrough) | `wrapi/<driver>` (web chats, API drivers, `auto`, `pool`, `chain/…`) |
+| default address | `http://127.0.0.1:8788/v1` | `http://127.0.0.1:8787/v1` |
+| auth | none on loopback; a server key → WrAPI setting `router_token` or `$WRAPI_ROUTER_TOKEN` (and `key_env` in a copy of its `szmelc-router` driver) | none on loopback; a `token` → a `wrapi` entry with `kind: keyed`, `key_env: WRAPI_TOKEN` |
+| loop guard | adds `szmelc-router` to `X-Szmelc-Hop`, 508 if already there | adds `wrapi`, 508 if already there |
+| limits/failover | its own routes, cooldowns, keys | its own health, cooldowns, `auto`/`pool` |
+
+The hop list travels: the `wrapi` entry (any provider with an
+`X-Szmelc-Hop` header) sends the hops the incoming request already had plus
+its own, so `client → WrAPI → router → WrAPI` reaches WrAPI as
+`wrapi,szmelc-router` and is refused there. A `508` from an upstream says
+nothing about its health: the router puts no cooldown on it and goes on to
+the next entry of the chain. WrAPI's own API driver `szmelc-router`
+(`wrapi/szmelc-router`, this router's `auto` route) is not listed to the
+router and refuses requests that came through it.
+
+WrAPI also has API drivers for the keyed providers (`wrapi/groq-api`,
+`wrapi/openrouter-api`, `wrapi/gemini-api`, …): handy for WrAPI's chains
+and pools, but from the router ask the provider itself (`groq/…`), not the
+detour.
+
+To put WrAPI's web chats at the end of a route, in your own config:
+
+```yaml
+routes:
+  free+web: [groq/openai/gpt-oss-120b, google/gemini-2.5-flash, wrapi/auto]
+```
 
 ## SilkRouter (proxies per provider)
 

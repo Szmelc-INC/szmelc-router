@@ -66,7 +66,7 @@ routes:
 | `command` | `[]string` | — | `impl: plugin` only — spawn argv |
 | `env` | `map[string]string` | — | `impl: plugin` only — plugin env (values may use `${VAR}`) |
 | `allow_insecure_upstream` | bool | `false` | permit loopback `base_url` for non-local kinds (local dev / sidecars) |
-| `headers` | map | `{}` | extra request headers on every call (the `wrapi` entry sends `X-Szmelc-Hop: szmelc-router`) |
+| `headers` | map | `{}` | extra request headers on every call (the `wrapi` entry sends `X-Szmelc-Hop: szmelc-router`; an `X-Szmelc-Hop` value gets the incoming request's hops in front, see integrations.md) |
 | `proxy` | URL | `""` | this provider's own proxy: `http`, `https`, `socks5` or `socks5h` (e.g. a SilkRouter relay `socks5://127.0.0.1:18080`); empty = `HTTPS_PROXY`/`NO_PROXY` from the environment |
 | `timeout_s` | int seconds | 0 (server default, 120) | this provider's per-request timeout. Slow sources (web-AI sidecars: 10–90 s per answer, chains longer) set it — `wrapi` ships with 300 |
 | `cooldown_max_s` | int seconds | 0 (no cap) | caps every cooldown this provider gets. A source that reports its own hiccups as 4xx/5xx would otherwise be cooled for `cooldown_long_s` (an hour) by one failure — `wrapi` ships with 120 |

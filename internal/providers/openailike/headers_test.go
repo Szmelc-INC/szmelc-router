@@ -64,3 +64,30 @@ func TestProviderUsesItsProxy(t *testing.T) {
 		t.Errorf("proxy saw %q", proxied)
 	}
 }
+
+// The wrapi entry hands on the hops of the incoming request with its own,
+// so WrAPI sees "wrapi,szmelc-router" for WrAPI -> router -> WrAPI and
+// refuses it; providers without a hop header never see the hops.
+func TestProviderHandsOnHops(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("X-Szmelc-Hop"))
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`))
+	}))
+	defer srv.Close()
+	ctx := core.WithHops(context.Background(), []string{"wrapi"})
+	for _, headers := range []map[string]string{{"X-Szmelc-Hop": "szmelc-router"}, nil} {
+		prov := openailike.New(config.Provider{
+			Name: "p", Impl: "openailike", BaseURL: srv.URL + "/v1", Kind: "local", Headers: headers,
+		}, nil, 5*time.Second)
+		if _, err := prov.Stream(ctx, &core.ChatRequest{
+			Model: "auto", Messages: []core.Message{{Role: core.RoleUser, Content: "hi"}},
+		}, &core.StreamOut{TextSink: func(string) {}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if strings.Join(got, "|") != "wrapi,szmelc-router|" {
+		t.Errorf("hops sent = %q", got)
+	}
+}

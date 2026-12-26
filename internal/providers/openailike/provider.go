@@ -89,9 +89,14 @@ func New(p config.Provider, ks core.KeySource, timeout time.Duration) *Provider 
 	return prov
 }
 
-// setHeaders adds the configured extra headers to req.
+// setHeaders adds the configured extra headers to req. A configured
+// X-Szmelc-Hop marks a Szmelc layer (WrAPI): it also gets the hops the
+// incoming request already went through.
 func (p *Provider) setHeaders(req *http.Request) {
 	for k, v := range p.headers {
+		if strings.EqualFold(k, core.HopHeader) {
+			v = core.JoinHops(req.Context(), v)
+		}
 		req.Header.Set(k, v)
 	}
 }

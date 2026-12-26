@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -248,6 +249,15 @@ func (r *Router) Route(ctx context.Context, sel ModelSelector, req *ChatRequest,
 
 			if r.onErr != nil {
 				r.onErr(via, err)
+			}
+
+			// 508 Loop Detected: the upstream is a Szmelc layer this request
+			// already went through. That says nothing about its health: no
+			// cooldown, no retry, on to the next entry.
+			if isUp && ue.Status == http.StatusLoopDetected {
+				info.Err = err
+				r.observe(ctx, info)
+				break
 			}
 
 			// Apply cooldown.
