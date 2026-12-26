@@ -494,7 +494,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	if !q.Stream {
 		if done.Fallback != "" {
 			// The route's answer was a refusal; the local model answered.
-			w.Header().Set("X-Freellm-Fallback", done.Fallback)
+			w.Header().Set("X-Freellm-Fallback-Reason", done.Fallback)
 		}
 		s.commitOnce(w, v, q.Model)
 		resp := s.buildNonStreamResp(chunkID, q.Model, v, &buf, done, toolBuf)

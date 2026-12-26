@@ -86,7 +86,7 @@ func TestRefusalFallbackHeader(t *testing.T) {
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
 	resp, out := post(t, ts.URL+"/v1/chat/completions", `{"model":"r","messages":[{"role":"user","content":"hi"}]}`, nil)
-	if resp.StatusCode != 200 || resp.Header.Get("X-Freellm-Fallback") != "declined" ||
+	if resp.StatusCode != 200 || resp.Header.Get("X-Freellm-Fallback-Reason") != "declined" ||
 		resp.Header.Get("X-Freellm-Routed-Via") != "ollama/local" || !strings.Contains(out, `"Sure."`) || strings.Contains(out, "can't") {
 		t.Fatalf("%d %v %s", resp.StatusCode, resp.Header, out)
 	}

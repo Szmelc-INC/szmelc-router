@@ -10,7 +10,7 @@ loosely follows Keep a Changelog.
   refusal is asked once more of `control.refusal_local` (default
   `ollama/orcarouter/Qwen3.8-27B-Uncensored:q6_K`, `ctl refusal-local`),
   while the GPU quiet gate (`$XDG_RUNTIME_DIR/gpu-gate.json`) is open and
-  the provider is not disabled; `X-Freellm-Fallback: declined` marks it.
+  the provider is not disabled; `X-Freellm-Fallback-Reason: declined` marks it.
 
 ### Fixed
 - `GET /v1/health` crashed the server ("concurrent map writes"): the

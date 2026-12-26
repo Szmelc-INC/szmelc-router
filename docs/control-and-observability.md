@@ -173,7 +173,7 @@ A non-streamed answer that reads as a refusal ("I can't help with that",
 ale nie mogę…"; `internal/refusal`, only short answers that open with one) is
 asked once more of `refusal_local`, by default the uncensored model on the
 local GPU (`ollama/orcarouter/Qwen3.8-27B-Uncensored:q6_K`). The answer
-carries `X-Freellm-Fallback: declined`, `X-Freellm-Routed-Via` names the local
+carries `X-Freellm-Fallback-Reason: declined`, `X-Freellm-Routed-Via` names the local
 model, and the ledger trail says `<via>: declined, asked <local>`. It does not
 happen:
 
