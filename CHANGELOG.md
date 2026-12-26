@@ -10,6 +10,11 @@ loosely follows Keep a Changelog.
   `X-Freellm-Routed-Via`), not the requested entry, after a fallback.
 
 ### Added
+- **Secret store** (`secrets:` config block): keys are read at startup from an
+  external store (GNOME keyring via `secret-tool`, pass, …) instead of a
+  plain-text file; only names the router uses, env wins, nothing on disk.
+  New `szmelc-router keys` (names + status env/store/missing), `keys store`,
+  `keys set NAME` (stdin/hidden prompt), `keys rm NAME`. Values never printed.
 - **WrAPI provider** `wrapi` (kind scraper — prompts leave the machine —,
   `${WRAPI_URL:-http://127.0.0.1:8787}/v1`, in no default route): web AI chats
   as models `wrapi/auto`, `wrapi/pool`, `wrapi/<driver>`. See docs/integrations.md.

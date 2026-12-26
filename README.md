@@ -183,7 +183,7 @@ curl -s http://localhost:8787/v1/chat/completions \
 
 | Shape | What |
 |---|---|
-| **CLI** | `chat`, `exec`/`ask`, `route`, `models`, `probe`, `providers (list/add/remove/test)`, `notes`, `usage`/`limits`, `history`/`log` (`sessions`, `show`, `export`), `stats`, `ctl`, `env`, `wrap`, `tui`, `mode`, `config (path/show/validate/init)`, `serve` |
+| **CLI** | `chat`, `exec`/`ask`, `route`, `models`, `probe`, `providers (list/add/remove/test)`, `keys (store/set/rm)`, `notes`, `usage`/`limits`, `history`/`log` (`sessions`, `show`, `export`), `stats`, `ctl`, `env`, `wrap`, `tui`, `mode`, `config (path/show/validate/init)`, `serve` |
 | **TUI** | `szmelc-router tui` — dashboard, usage & limits, history, sessions, chat, control plane (live or local) |
 | **Server** | `POST /v1/chat/completions`, `GET /v1/models`, `GET /v1/health`, `GET /v1/notes`, `GET /v1/metrics` (Prometheus text format), `GET|POST /v1/route` (task router), `GET /v1/usage`, `GET /v1/history` (`?follow=1` SSE), `GET /v1/sessions`, `GET|PUT|PATCH /v1/control`, `DELETE /v1/cooldowns`, `GET /v1/ping`, session base URL `/s/<id>/v1` — plus middleware: logging → CORS → auth (bearer, constant-time) → rate-limit → usage journal → panic-recover |
 | **Go library** | `pkg/router` — embed the whole fallback engine in your Go service in < 30 lines; reference: [`example/embed.go`](example/embed.go) |
@@ -193,7 +193,9 @@ curl -s http://localhost:8787/v1/chat/completions \
 ## Config
 
 Three layers: embedded defaults → `~/.config/szmelc/config.yaml` (or
-`$FREELLM_CONFIG`) → env + `.env`, with `${VAR:-default}` expansion. Full
+`$FREELLM_CONFIG`) → env + `.env`, with `${VAR:-default}` expansion. Keys can
+come from an external secret store (keyring, pass) via `secrets:` — see
+`szmelc-router keys`. Full
 reference: [docs/config-reference.md](docs/config-reference.md).
 
 ```yaml
