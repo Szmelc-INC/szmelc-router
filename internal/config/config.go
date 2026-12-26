@@ -96,6 +96,13 @@ type Provider struct {
 	Weight  int    `yaml:"weight,omitempty"`
 	Header  string `yaml:"header,omitempty"`
 	Notes   string `yaml:"notes,omitempty"`
+	// Headers are extra request headers sent on every call to this
+	// provider (e.g. X-Szmelc-Hop for the WrAPI loop guard).
+	Headers map[string]string `yaml:"headers,omitempty"`
+	// Proxy routes this provider's HTTP traffic through one proxy
+	// (http, https, socks5 or socks5h URL), e.g. a SilkRouter relay at
+	// socks5://127.0.0.1:18080. Empty: HTTPS_PROXY/NO_PROXY from the env.
+	Proxy string `yaml:"proxy,omitempty"`
 	// Limits optionally declares this provider's quota (see Config.Limits).
 	Limits *Limits `yaml:"limits,omitempty"`
 	// External-plugin fields (used when Kind==plugin)
@@ -127,7 +134,7 @@ type ServerConfig struct {
 	UsageMaxBytes int64 `yaml:"usage_max_bytes,omitempty"`
 	UsageKeep     int   `yaml:"usage_keep,omitempty"`
 	// MiddlewareOff lists disabled default middlewares by name:
-	// "logging" | "cors" | "auth" | "ratelimit" | "usage".
+	// "logging" | "hop" | "cors" | "auth" | "ratelimit" | "usage".
 	MiddlewareOff []string `yaml:"middleware_off,omitempty"`
 }
 
@@ -532,6 +539,14 @@ func (c *Config) Validate() error {
 		// Weight bounds
 		if p.Weight < 0 || p.Weight > 10_000 {
 			problems = append(problems, fmt.Sprintf("provider %q: weight %d outside 0..10000", p.Name, p.Weight))
+		}
+
+		// Proxy must be a URL Go's HTTP client can dial through.
+		if p.Proxy != "" {
+			if u, perr := url.Parse(p.Proxy); perr != nil || u.Host == "" ||
+				(u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "socks5" && u.Scheme != "socks5h") {
+				problems = append(problems, fmt.Sprintf("provider %q: proxy %q must be an http, https, socks5 or socks5h URL", p.Name, p.Proxy))
+			}
 		}
 
 		// MaxParallel bounds

@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -44,6 +45,7 @@ type Provider struct {
 
 	client  *http.Client
 	timeout time.Duration
+	headers map[string]string // extra headers on every request
 
 	// Cached /models response.
 	modelsMu sync.RWMutex
@@ -69,8 +71,25 @@ func New(p config.Provider, ks core.KeySource, timeout time.Duration) *Provider 
 			Timeout: timeout,
 		},
 		timeout: timeout,
+		headers: p.Headers,
+	}
+	// A per-provider proxy (e.g. a SilkRouter relay) replaces the
+	// environment's; config validation has checked the URL already.
+	if u, err := url.Parse(p.Proxy); p.Proxy != "" && err == nil {
+		if t, ok := http.DefaultTransport.(*http.Transport); ok {
+			t = t.Clone()
+			t.Proxy = http.ProxyURL(u)
+			prov.client.Transport = t
+		}
 	}
 	return prov
+}
+
+// setHeaders adds the configured extra headers to req.
+func (p *Provider) setHeaders(req *http.Request) {
+	for k, v := range p.headers {
+		req.Header.Set(k, v)
+	}
 }
 
 // Name returns the provider identifier.
@@ -223,6 +242,7 @@ func (p *Provider) Models(ctx context.Context) ([]core.Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("openailike[%s]: %w", p.name, err)
 	}
+	p.setHeaders(req)
 	p.setAuthReadOnly(req)
 
 	resp, err := p.client.Do(req)
@@ -291,6 +311,7 @@ func (p *Provider) Stream(ctx context.Context, chatReq *core.ChatRequest, out *c
 			return nil, core.NewUpstreamErr(0, p.name, chatReq.Model, err.Error(), err)
 		}
 		req.Header.Set("Content-Type", "application/json")
+		p.setHeaders(req)
 		key := p.setAuth(req)
 
 		resp, err = p.client.Do(req)
