@@ -227,6 +227,37 @@ is older than 12 h. A running `serve` keeps what it started with.
 `szmelc-router live check` checks the license again now, and `live sync` also
 downloads the catalog again.
 
+## `secrets` — external secret store
+
+Keys never have to sit in a plain-text file. With a `secrets` block the
+router runs `command` once at startup (every CLI command and `serve`), reads
+`NAME=VALUE` / `export NAME="VALUE"` / `export NAME='VALUE'` lines from its
+stdout and exports only the names it uses — every provider's `key_env`,
+`FREELLM_API_KEY`, `FREELLMAPI_LICENSE_KEY` and `names` — that are unset.
+The environment always wins; nothing is written to disk, and errors never
+include the command's output.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `command` | []string | — | argv (no shell) that prints the secrets |
+| `set` | []string | — | argv to store one secret, `{name}` = the name, value on stdin (`keys set`) |
+| `remove` | []string | — | argv to remove one secret, `{name}` = the name (`keys rm`) |
+| `names` | []string | — | extra env names to load (e.g. for plugins) |
+| `timeout_sec` | int | `5` | bound for `command` |
+
+```yaml
+secrets:   # GNOME keyring bundle managed by szenv
+  command: [secret-tool, lookup, service, szmelc-env, item, bundle]
+  set:     [szenv, set, "{name}"]
+  remove:  [szenv, rm, "{name}"]
+```
+
+`FREELLM_SECRETS=0` skips the store for one run. `szmelc-router keys` lists
+every key name with its status (`env` · `store` · `missing`) and providers;
+`keys store` lists the names the store holds; `keys set NAME` / `keys rm
+NAME` manage it. Values are never printed. A running `serve` keeps the keys
+it started with.
+
 ## `limits` — `map[string]limits`
 
 Quotas you declare, keyed by provider name. A provider entry may carry its

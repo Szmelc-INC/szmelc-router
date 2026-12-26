@@ -55,6 +55,12 @@ type Config struct {
 	// LiveState is what Load found out about FreeLLMAPI live (nil when
 	// it was not checked). Never written to a config file.
 	LiveState *live.State `yaml:"-" json:"-"`
+	// Secrets points at an external secret store (keyring, pass, …) the
+	// keys are read from at startup; nothing is copied to disk.
+	Secrets SecretsConfig `yaml:"secrets,omitempty"`
+	// SecretsState is what Load found in the store (names only, nil when
+	// no store is configured). Never written to a config file.
+	SecretsState *SecretsState `yaml:"-" json:"-"`
 }
 
 // Limits is a provider quota as the user declares it. Zero = unknown.
@@ -225,6 +231,9 @@ func Load(explicitPath string) (*Config, error) {
 		}
 		base = merge(base, user)
 	}
+
+	// Layer 2b: secret store (fills unset key env vars, env wins)
+	applySecrets(base)
 
 	// Layer 3: env overlay
 	base = applyEnv(base)
@@ -462,6 +471,7 @@ func merge(base, overlay *Config) *Config {
 	}
 	out.Control = base.Control.Merge(overlay.Control)
 	out.Live = mergeLive(base.Live, overlay.Live)
+	out.Secrets = mergeSecrets(base.Secrets, overlay.Secrets)
 
 	return &out
 }
