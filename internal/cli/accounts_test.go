@@ -99,3 +99,34 @@ func TestAccountsStoreFromClipboard(t *testing.T) {
 		t.Fatal("unknown name accepted")
 	}
 }
+
+func TestAccountsRunStartsAgentWithPrompt(t *testing.T) {
+	dir := t.TempDir()
+	got := filepath.Join(dir, "prompt.md")
+	cfg := makeTestConfig("http://127.0.0.1:1")
+	cfg.Secrets = config.SecretsConfig{Set: []string{"true"}}
+	cfgPath := writeTempConfig(t, cfg)
+	t.Setenv("CEREBRAS_API_KEY", "")
+	t.Setenv("SZMELC_ACCOUNTS_EMAIL", "owner@example.org")
+
+	resetGlobals()
+	resetAccountsGlobals()
+	pCfgPath = cfgPath
+	_ = captureOutput(t, func() {
+		code := Execute([]string{"accounts", "run", "--only", "cerebras",
+			"--queue", filepath.Join(dir, "q.jsonl"),
+			"--agent", `cat > "` + got + `"; echo "$SZMELC_ACCOUNTS_SERVICE" >> "` + got + `"`})
+		if code != 0 {
+			t.Errorf("exit %d", code)
+		}
+	})
+	b, err := os.ReadFile(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"cerebras", "CEREBRAS_API_KEY", "owner@example.org", "accounts store CEREBRAS_API_KEY --from-clipboard"} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("agent stdin lacks %q", want)
+		}
+	}
+}

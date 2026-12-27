@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"text/tabwriter"
 	"text/template"
@@ -102,10 +103,10 @@ func loadServices() ([]accounts.Service, error) {
 
 // keyStatusFunc says where a name's value comes from, by name only.
 func keyStatusFunc(cfg *config.Config) accounts.KeyStatus {
-	store := map[string]bool{}
+	store, loaded := map[string]bool{}, map[string]bool{}
 	if st := cfg.SecretsState; st != nil {
 		for _, n := range st.Loaded {
-			store[n] = true
+			store[n], loaded[n] = true, true
 		}
 		for _, n := range st.Available {
 			store[n] = true
@@ -113,10 +114,10 @@ func keyStatusFunc(cfg *config.Config) accounts.KeyStatus {
 	}
 	return func(n string) string {
 		switch {
+		case strings.TrimSpace(os.Getenv(n)) != "" && !loaded[n]:
+			return "env"
 		case store[n]:
 			return "store"
-		case strings.TrimSpace(os.Getenv(n)) != "":
-			return "env"
 		}
 		return "missing"
 	}
@@ -217,8 +218,7 @@ prints them. Solve them, then run again: it resumes where it stopped.
 		if len(cfg.Secrets.Set) == 0 {
 			return errors.New("secrets.set is not configured: keys would have nowhere to go (see `szmelc-router keys --help`)")
 		}
-		argv := strings.Fields(acctAgent)
-		if len(argv) == 0 {
+		if strings.TrimSpace(acctAgent) == "" {
 			return errors.New("empty agent command")
 		}
 		tmpl, err := promptTemplate()
@@ -234,7 +234,7 @@ prints them. Solve them, then run again: it resumes where it stopped.
 				return err
 			}
 			fmt.Fprintf(w, "\n── %s: %s\n", it.Name, it.Reason)
-			c := exec.CommandContext(cmd.Context(), argv[0], argv[1:]...)
+			c := exec.CommandContext(cmd.Context(), "sh", "-c", acctAgent)
 			c.Stdin, c.Stdout, c.Stderr = &buf, w, cmd.ErrOrStderr()
 			c.Env = append(os.Environ(),
 				"SZMELC_ACCOUNTS_SERVICE="+it.Name,
@@ -246,6 +246,24 @@ prints them. Solve them, then run again: it resumes where it stopped.
 		}
 		return printQueue(w, qp, false)
 	},
+}
+
+// promptBin is how the prompt calls this binary: plain "szmelc-router" when
+// that is what PATH finds (so allow rules like Bash(szmelc-router accounts:*)
+// match), else the absolute path.
+func promptBin() string {
+	self, err := os.Executable()
+	if err != nil {
+		return "szmelc-router"
+	}
+	if p, err := exec.LookPath("szmelc-router"); err == nil {
+		a, _ := filepath.EvalSymlinks(p)
+		b, _ := filepath.EvalSymlinks(self)
+		if a != "" && a == b {
+			return "szmelc-router"
+		}
+	}
+	return self
 }
 
 // tilde shortens the home directory to ~ in printed paths.
@@ -269,10 +287,7 @@ func promptTemplate() (*template.Template, error) {
 }
 
 func renderPrompt(w io.Writer, t *template.Template, it accounts.Item, email string) error {
-	bin, _ := os.Executable()
-	if bin == "" {
-		bin = "szmelc-router"
-	}
+	bin := promptBin()
 	return t.Execute(w, map[string]any{"Service": it.Service, "Reason": it.Reason, "Email": email, "Bin": bin})
 }
 
@@ -372,6 +387,13 @@ is never printed. A stored key marks that service's queue items done.`,
 			clearClipboard()
 		}
 		fmt.Fprintf(cmd.OutOrStdout(), "stored %s for %s\n", name, svc.Name)
+		wanted := false
+		for _, n := range cfg.WantedSecretNames() {
+			wanted = wanted || n == name
+		}
+		if !wanted {
+			fmt.Fprintf(cmd.ErrOrStderr(), "note: the router does not load %s from the store yet: add it to secrets.names in the config\n", name)
+		}
 		if name == svc.StoreName() {
 			_, _ = accounts.MarkDone(queuePath(), 0, svc.Name)
 		}
@@ -469,7 +491,7 @@ func init() {
 	accountsCmd.PersistentFlags().StringVar(&acctQueue, "queue", "", "batch queue file (default $SZMELC_ACCOUNTS_QUEUE or ~/.local/state/szmelc/accounts-queue.jsonl)")
 	accountsCmd.PersistentFlags().StringVar(&acctServices, "services", "", "services list YAML (default: the built-in defaults/accounts.yaml)")
 	accountsRunCmd.Flags().BoolVar(&acctDryRun, "dry-run", false, "show the plan and create the queue file; start no agent")
-	accountsRunCmd.Flags().StringVar(&acctAgent, "agent", defAgent, "agent command (split on spaces; prompt on stdin)")
+	accountsRunCmd.Flags().StringVar(&acctAgent, "agent", defAgent, "agent command, run by sh -c (prompt on stdin)")
 	accountsRunCmd.Flags().StringVar(&acctPrompt, "prompt", "", "prompt template file (default: the built-in one)")
 	accountsPromptCmd.Flags().StringVar(&acctPrompt, "prompt", "", "prompt template file (default: the built-in one)")
 	accountsStoreCmd.Flags().BoolVar(&acctFromClip, "from-clipboard", false, "read the value from the clipboard, then clear it")

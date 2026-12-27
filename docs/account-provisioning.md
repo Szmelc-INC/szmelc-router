@@ -91,8 +91,16 @@ browser-use. Allow it that tool plus `szmelc-router accounts …`, for
 example:
 
 ```bash
-export SZMELC_ACCOUNTS_AGENT='claude -p --allowedTools mcp__claude-in-chrome,Bash(szmelc-router accounts:*)'
+export SZMELC_ACCOUNTS_AGENT='claude -p --allowedTools "mcp__claude-in-chrome,Bash(szmelc-router accounts:*)"'
 ```
+
+The command runs under `sh -c`. The prompt calls the binary as plain
+`szmelc-router` when that is what `PATH` finds, else by its absolute path:
+check `accounts prompt SERVICE` and make the allow rule match it.
+
+`extra_env` names (`CLOUDFLARE_ACCOUNT_ID`) are not provider keys, so the
+router loads them from the store only when they are listed in
+`secrets.names`; `accounts store` says so when one is missing there.
 
 WrAPI has persistent browser profiles (`wrapi profile new accounts`) and a
 `login` helper for its own chat drivers. It has no generic open-page or
