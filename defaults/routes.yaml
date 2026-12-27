@@ -121,14 +121,16 @@ routes:
   cohere:
     - cohere/command-a-03-2025
   glm:
-    - zai_global/glm-4.6
-    - zai/glm-5.3-flash
+    - zai_global/glm-4.6      # paid
+    - zai/glm-4.7-flash       # free
+    - zai/glm-5.3-flash       # paid
   qwen:
     - alibaba/qwen3-coder-plus
     - modelscope/Qwen/Qwen3-Coder-480B-A35B-Instruct
     - alibaba/qwen3-coder-flash
   zai:
-    - zai/glm-5.3-flash
+    - zai/glm-4.7-flash       # free
+    - zai/glm-5.3-flash       # paid
   cloudflare:
     - cloudflare/@cf/meta/llama-3.3-70b-instruct-fp8-fast
   ollama_cloud:

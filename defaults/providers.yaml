@@ -142,7 +142,7 @@ providers:
     key_env: "ZAI_API_KEY|ZHIPU_API_KEY"
     kind: keyed
     weight: 35
-    notes: "Z.ai (GLM): prepaid balance; a new account with $0 gets error 1113 even on flash models."
+    notes: "Z.ai (GLM): glm-4.7-flash is free and works at $0; paid models, glm-5.3-flash included, need a balance (error 1113)."
 
   - name: zai_global
     impl: openailike
@@ -150,7 +150,7 @@ providers:
     key_env: "ZAI_API_KEY"
     kind: keyed
     weight: 35
-    notes: "Z.ai international endpoint (GLM Coding Plan). GLM-4.x/5.x coding models."
+    notes: "Z.ai standard API, paid GLM models (glm-4.6 and up). Coding Plan quota needs a Coding Plan key, or for keys made before 2026-10-16 the /api/coding/paas/v4 base_url."
 
   - name: openrouter
     impl: openailike

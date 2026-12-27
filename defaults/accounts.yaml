@@ -373,10 +373,10 @@ services:
     signup: https://z.ai/
     key_page: https://z.ai/manage-apikey/apikey-list
     key_format: "<hex>.<chars>"
-    free_tier: "prepaid balance; a $0 account gets error 1113 even on flash models"
+    free_tier: "glm-4.7-flash is free and works at $0; paid models, glm-5.3-flash included, need a balance (error 1113)"
     phone: unknown
     captcha: unknown
-    payment: balance
+    payment: none
     mode: signup
 
   - name: glhf
