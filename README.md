@@ -220,6 +220,7 @@ notes`, `models --tier`, and `GET /v1/notes`.
 | [docs/agentic.md](docs/agentic.md) | the agentic task router: classification, tiers, rules, overrides, config |
 | [docs/control-and-observability.md](docs/control-and-observability.md) | ledger, usage & limits, history, sessions, control profiles (∞ auto / ⛭ control), hooks, `exec`/`env`/`wrap`, TUI |
 | [docs/integrations.md](docs/integrations.md) | copy-paste blocks: OpenAI py/JS SDK, curl, Claude Code, Open WebUI, LibreChat, LiteLLM, MCP, Go embed |
+| [docs/account-provisioning.md](docs/account-provisioning.md) | `accounts`: the sign-up agent for free-tier keys, services list, batch queue of captchas/SMS/2FA |
 | [docs/adding-a-source.md](docs/adding-a-source.md) | the two supported onboarding paths (config line / plugin) |
 | [docs/plugin-protocol.md](docs/plugin-protocol.md) | stdio JSON-RPC spec + minimal reference impl |
 | [docs/config-reference.md](docs/config-reference.md) | full config schema, generated from `internal/config` |

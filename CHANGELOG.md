@@ -6,6 +6,14 @@ loosely follows Keep a Changelog.
 ## [Unreleased]
 
 ### Added
+- `accounts`: account provisioning for free-tier keys. A services list
+  (`defaults/accounts.yaml`: sign-up/key pages, free tier, key format, phone,
+  captcha, payment, mode), the agent prompt (`defaults/account-provisioning.md`),
+  `accounts run [--dry-run]` (skips services with a key, a payment need or a
+  local key; one agent per missing service), `accounts store NAME
+  --from-clipboard` (format check, `secrets.set`, value never printed) and one
+  batch queue for captchas/SMS/2FA (`accounts queue`). Identity stays in local
+  config ($SZMELC_ACCOUNTS_EMAIL or ~/.config/szmelc/accounts.yaml).
 - Refusals go to the local model: a non-streamed answer that reads as a
   refusal is asked once more of `control.refusal_local` (default
   `ollama/srchmnmichael/Qwen3.8-Uncensored:q4_K_M`, `ctl refusal-local`),
