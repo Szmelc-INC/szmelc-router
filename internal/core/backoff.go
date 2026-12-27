@@ -2,6 +2,7 @@ package core
 
 import (
 	"math/rand"
+	"strings"
 	"time"
 )
 
@@ -82,6 +83,8 @@ func NewBackoffPolicy(short, long time.Duration, specs map[string]BackoffSpec) *
 func (p *BackoffPolicy) ClassOf(err error) string {
 	if ue, ok := IsUpstreamErr(err); ok {
 		switch {
+		case ue.Status == 429 && IsPermanent(err):
+			return Backoff4xx // no balance left: a long cooldown, not a short one
 		case ue.Status == 429:
 			return Backoff429
 		case ue.Status == 408:
@@ -138,4 +141,45 @@ func (p *BackoffPolicy) For(err error) time.Duration {
 // long, no jitter. Kept for tests and embeds that want the old behavior.
 func DefaultBackoff() *BackoffPolicy {
 	return NewBackoffPolicy(30*time.Second, time.Hour, nil)
+}
+
+// noBalanceMarkers are substrings (lower-case) of 429/402 bodies that mean
+// "out of money / quota exhausted", not "slow down": waiting does not help.
+//
+//	Z.ai 1113        "Insufficient balance or no resource package. Please recharge."
+//	OpenAI           "insufficient_quota" / "You exceeded your current quota"
+//	DeepSeek & co    "insufficient balance"
+var noBalanceMarkers = []string{
+	`"1113"`, "code 1113", "code: 1113",
+	"insufficient balance", "insufficient_balance", "insufficient_quota",
+	"no resource package", "please recharge", "exceeded your current quota",
+	"credit balance is too low", "out of credits",
+}
+
+// IsPermanent reports whether err is an upstream failure that retrying the
+// same request against the same entry cannot fix: a client error (4xx other
+// than 408 Request Timeout, 409 Conflict, 425 Too Early and 429), or a 429
+// whose body says the account has no balance/quota left (Z.ai 1113, OpenAI
+// insufficient_quota). Forever mode gives up at once when every chain entry
+// failed this way, instead of waiting until the client times out.
+func IsPermanent(err error) bool {
+	ue, ok := IsUpstreamErr(err)
+	if !ok {
+		return false
+	}
+	switch s := ue.Status; {
+	case s == 429:
+		msg := strings.ToLower(ue.Msg)
+		for _, m := range noBalanceMarkers {
+			if strings.Contains(msg, m) {
+				return true
+			}
+		}
+		return false
+	case s == 408 || s == 409 || s == 425:
+		return false
+	case s >= 400 && s < 500:
+		return true
+	}
+	return false
 }

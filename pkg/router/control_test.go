@@ -134,3 +134,64 @@ func TestPauseDisableAndLimiter(t *testing.T) {
 type limiterFunc func(string) (bool, string)
 
 func (f limiterFunc) Allow(p string) (bool, string) { return f(p) }
+
+// fixed always answers status with body.
+func fixed(t *testing.T, status int, body string) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	var n atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		io.WriteString(w, body)
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &n
+}
+
+func TestForeverFailsFastOnPermanentErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, want string
+		status           int
+	}{
+		{"unknown model", `{"error":{"code":"1211","message":"Unknown Model, please check the model code."}}`, "Unknown Model", 400},
+		{"no balance", `{"error":{"code":"1113","message":"Insufficient balance or no resource package. Please recharge."}}`, "Insufficient balance", 429},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv, n := fixed(t, tc.status, tc.body)
+			r := newTestRouter(t, srv.URL)
+			r.SetControl(control.New(control.Settings{Forever: control.Bool(true), Escalate: control.String("")}))
+			for i := 0; i < 2; i++ { // the second call finds the entry cooling down after the first
+				ev := &ledger.Event{}
+				ctx := ledger.WithCall(context.Background(), &ledger.Call{ID: "x", Event: ev})
+				t0 := time.Now()
+				_, _, err := r.Route(ctx, "r", msgs(), "", nil)
+				if err == nil || !strings.Contains(err.Error(), tc.want) || strings.Contains(err.Error(), "forever mode gave up") {
+					t.Fatalf("call %d: err = %v", i, err)
+				}
+				if d := time.Since(t0); d > time.Second || ev.Rounds != 1 {
+					t.Fatalf("call %d: took %s, rounds %d", i, d, ev.Rounds)
+				}
+			}
+			if n.Load() > 2 {
+				t.Fatalf("upstream calls = %d", n.Load())
+			}
+		})
+	}
+}
+
+func TestForeverStillWaitsWhenOneEntryIsTransient(t *testing.T) {
+	bad, _ := fixed(t, 400, `{"error":{"message":"Unknown Model"}}`)
+	slow, sn := flaky(t, 1)
+	r := newTestRouter(t, bad.URL, slow.URL)
+	r.SetControl(control.New(control.Settings{Forever: control.Bool(true), Escalate: control.String("")}))
+	old := foreverMinWait
+	foreverMinWait = 10 * time.Millisecond
+	defer func() { foreverMinWait = old }()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	via, _, err := r.Route(ctx, "r", msgs(), "", nil)
+	if err != nil || via != "b/m" || sn.Load() != 2 {
+		t.Fatalf("via=%q err=%v slow calls=%d", via, err, sn.Load())
+	}
+}
