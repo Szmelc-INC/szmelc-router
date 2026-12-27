@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/CYBERSZP0NT/szmelc-router/internal/config"
+	"github.com/Szmelc-INC/szmelc-router/internal/config"
 )
 
 // newAnthServer mirrors newObsServer with a fake OpenAI-like upstream that
