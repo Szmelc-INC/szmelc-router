@@ -175,13 +175,25 @@ func (r *Router) dispatch(ctx context.Context, selector string, req *core.ChatRe
 		if err == nil || !res.Forever || started || ctx.Err() != nil {
 			break
 		}
+		// Every entry failed in a way waiting cannot fix (400 unknown model,
+		// 429 no balance, bad key…): try the escalation target once, then
+		// return the upstream message instead of retrying until the client
+		// gives up.
+		fatal := isPermanent(err)
 		if res.Escalate != "" && !escalated && !strings.EqualFold(res.Escalate, selector) {
 			escalated = true
-			result, err = r.dispatchOnce(ctx, res.Escalate, retarget(req, selector, res.Escalate), out, h, decide)
-			attempts += attemptsOf(result, err)
-			if err == nil || started || ctx.Err() != nil {
+			eres, eerr := r.dispatchOnce(ctx, res.Escalate, retarget(req, selector, res.Escalate), out, h, decide)
+			attempts += attemptsOf(eres, eerr)
+			if eerr == nil || started || ctx.Err() != nil {
+				result, err = eres, eerr
 				break
 			}
+			if !fatal {
+				result, err = eres, eerr
+			}
+		}
+		if fatal {
+			break
 		}
 		wait := foreverDefaultWait
 		if ce, ok := core.AsChainError(err); ok && ce.Soonest > 0 {
@@ -243,6 +255,12 @@ func (r *Router) dispatch(ctx context.Context, selector string, req *core.ChatRe
 	}
 	res.Hooks.RunPost(o)
 	return result, err
+}
+
+// isPermanent reports whether err is a chain failure no wait can fix.
+func isPermanent(err error) bool {
+	ce, ok := core.AsChainError(err)
+	return ok && ce.Permanent
 }
 
 func attemptsOf(res *core.RouteResult, err error) int {

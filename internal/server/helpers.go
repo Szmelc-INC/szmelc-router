@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/Szmelc-INC/szmelc-router/internal/core"
 	"github.com/Szmelc-INC/szmelc-router/pkg/router"
 )
 
@@ -57,6 +58,16 @@ func toolChoiceString(raw json.RawMessage) string {
 
 // statusFromError maps a routing failure to an HTTP status + error type.
 func statusFromError(err error) (int, string) {
+	// Every entry failed in a way no retry can fix (unknown model, bad key,
+	// no balance): answer with a status SDKs do not retry, so the client
+	// sees the upstream message at once instead of backing off and trying
+	// again. No balance → 402, the rest → 400.
+	if ce, ok := core.AsChainError(err); ok && ce.Permanent {
+		if ue, ok := core.IsUpstreamErr(ce.Last); ok && ue.Status == http.StatusTooManyRequests {
+			return http.StatusPaymentRequired, "billing_error"
+		}
+		return http.StatusBadRequest, "invalid_request_error"
+	}
 	if ue, ok := router.AsUpstreamErr(err); ok {
 		switch {
 		case ue.Status == http.StatusTooManyRequests || ue.Status == http.StatusRequestTimeout:

@@ -153,6 +153,10 @@ type ChainError struct {
 	// Soonest is the shortest remaining cooldown among the entries that were
 	// skipped or failed (0 = unknown) — when to try again.
 	Soonest time.Duration
+	// Permanent is true when no entry can succeed by waiting: every entry
+	// failed with (or is cooling down after) an IsPermanent error such as
+	// 400 unknown model or 429 no balance. Forever mode returns at once.
+	Permanent bool
 }
 
 func (e *ChainError) Error() string {

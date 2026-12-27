@@ -149,6 +149,18 @@ cancelled (client disconnect, Ctrl-C, `exec --deadline`), or when
 first byte, because those bytes cannot be taken back. It waits for the
 soonest cooldown, clamped to 1–60 s per round.
 
+It also gives up at once, after one try of the `escalate` target, when every
+chain entry failed in a way no wait can fix: a 4xx client error other than
+408/409/425/429 (Z.ai `1211` unknown model, bad key, 404), or a 429 whose
+body says the account has no balance left (Z.ai `1113`, OpenAI
+`insufficient_quota`). The caller gets the upstream message straight away
+instead of waiting until it times out, with a status SDKs do not retry:
+402 `billing_error` for no balance, 400 `invalid_request_error` for the rest
+(also outside forever mode, when every entry failed this way). Unavailable
+or gated entries still count as "may recover", so forever keeps waiting for them. Such an entry is remembered while it
+cools down (no-balance 429s get the long cooldown, like other 4xx), so later
+requests fail fast too; any success clears it.
+
 ### Changing it
 
 ```
