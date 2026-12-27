@@ -197,16 +197,16 @@ prints them. Solve them, then run again: it resumes where it stopped.
 			return err
 		}
 		if id.Email != "" {
-			fmt.Fprintf(w, "identity: email set (%s)\n", id.Source)
+			fmt.Fprintf(w, "identity: email set (%s)\n", tilde(id.Source))
 		} else {
-			fmt.Fprintln(w, "identity: email unset (set SZMELC_ACCOUNTS_EMAIL or email: in "+accounts.IdentityPath()+")")
+			fmt.Fprintln(w, "identity: email unset (set SZMELC_ACCOUNTS_EMAIL or email: in "+tilde(accounts.IdentityPath())+")")
 		}
 		qp := queuePath()
 		n, err := accounts.EnsureQueue(qp)
 		if err != nil {
 			return fmt.Errorf("queue: %w", err)
 		}
-		fmt.Fprintf(w, "queue: %s (%d items)\n", qp, n)
+		fmt.Fprintf(w, "queue: %s (%d items)\n", tilde(qp), n)
 		if acctDryRun {
 			fmt.Fprintln(w, "dry run: no agent started, nothing signed up")
 			return nil
@@ -246,6 +246,14 @@ prints them. Solve them, then run again: it resumes where it stopped.
 		}
 		return printQueue(w, qp, false)
 	},
+}
+
+// tilde shortens the home directory to ~ in printed paths.
+func tilde(p string) string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" && strings.HasPrefix(p, home+string(os.PathSeparator)) {
+		return "~" + p[len(home):]
+	}
+	return p
 }
 
 func promptTemplate() (*template.Template, error) {
