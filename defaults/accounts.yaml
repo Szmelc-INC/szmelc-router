@@ -1,0 +1,430 @@
+# accounts.yaml — services the account-provisioning agent may sign up for.
+#
+# Read by `szmelc-router accounts`. One entry per service; the agent makes at
+# most ONE account per service, under the owner's own identity (email from
+# $SZMELC_ACCOUNTS_EMAIL or ~/.config/szmelc/accounts.yaml — never in this
+# file). Free tiers only: nothing here may cost money.
+#
+# Fields:
+#   name       – service id (the agent's work item)
+#   provider   – router provider id in providers.yaml ("" = not a provider)
+#   key_env    – env name(s) the router reads the key from; "A|B" = alternates
+#                (any one present counts as "have key"); the agent stores
+#                under the FIRST name
+#   extra_env  – further names the service needs besides the key (e.g. an
+#                account id); stored the same way, never printed
+#   signup     – sign-up page
+#   key_page   – where the API key is created once logged in
+#   key_format – human hint for the key's shape
+#   key_regex  – optional check applied by `accounts store` before storing
+#   free_tier  – limits as the router's providers.yaml notes state them;
+#                "unverified" = re-check on the page, numbers change often
+#   phone      – yes | no | unknown — SMS verification during sign-up
+#   captcha    – yes | no | unknown — captcha / bot check expected
+#   payment    – none | balance | card | license | unknown
+#                anything but none/unknown is skipped (no payments)
+#   mode       – signup            new account with the owner's email
+#                existing-account  the owner already has the account
+#                                  (Google, GitHub): only create a key there,
+#                                  never a second account
+#                local             key comes from a local service, no web sign-up
+#                skip              never automated
+#   notes      – anything the agent must know
+#
+# Facts checked 2026-12 against providers.yaml notes; free tiers move, so
+# the agent re-reads the pricing page and stops on any payment wall.
+
+services:
+  - name: openrouter
+    provider: openrouter
+    key_env: OPENROUTER_API_KEY
+    signup: https://openrouter.ai/sign-up
+    key_page: https://openrouter.ai/settings/keys
+    key_format: "sk-or-v1-<64 hex>"
+    key_regex: "^sk-or-v1-[0-9a-f]{20,}$"
+    free_tier: "':free' models: 50 req/day, 1,000 req/month"
+    phone: no
+    captcha: unknown
+    payment: none
+    mode: signup
+    notes: "Sign in with Google is offered. Do not buy credits."
+
+  - name: groq
+    provider: groq
+    key_env: GROQ_API_KEY
+    signup: https://console.groq.com/login
+    key_page: https://console.groq.com/keys
+    key_format: "gsk_<52 chars>"
+    key_regex: "^gsk_[A-Za-z0-9]{20,}$"
+    free_tier: "14,400 req/day, 1M tokens/day (per-model limits)"
+    phone: no
+    captcha: unknown
+    payment: none
+    mode: signup
+
+  - name: cerebras
+    provider: cerebras
+    key_env: CEREBRAS_API_KEY
+    signup: https://cloud.cerebras.ai/
+    key_page: https://cloud.cerebras.ai/platform/
+    key_format: "csk-<chars>"
+    key_regex: "^csk-[A-Za-z0-9]{20,}$"
+    free_tier: "free developer tier, ~3,000 req/day (unverified)"
+    phone: no
+    captcha: unknown
+    payment: none
+    mode: signup
+
+  - name: sambanova
+    provider: sambanova
+    key_env: SAMBANOVA_API_KEY
+    signup: https://cloud.sambanova.ai/
+    key_page: https://cloud.sambanova.ai/apis
+    key_format: "opaque token (UUID-like)"
+    free_tier: "free tier, rate-limited (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: mistral
+    provider: mistral
+    key_env: MISTRAL_API_KEY
+    signup: https://console.mistral.ai/
+    key_page: https://console.mistral.ai/api-keys
+    key_format: "32 alphanumeric chars"
+    key_regex: "^[A-Za-z0-9]{32}$"
+    free_tier: "La Plateforme free (Experiment) plan: 500k tokens/month per model"
+    phone: yes
+    captcha: unknown
+    payment: none
+    mode: signup
+    notes: "Choose the free Experiment plan; it asks for a phone number (SMS) — queue it, do not enter a number yourself."
+
+  - name: cohere
+    provider: cohere
+    key_env: COHERE_API_KEY
+    signup: https://dashboard.cohere.com/welcome/register
+    key_page: https://dashboard.cohere.com/api-keys
+    key_format: "40 alphanumeric chars (trial key)"
+    key_regex: "^[A-Za-z0-9]{40}$"
+    free_tier: "trial key: 10 req/min, 100 req/day"
+    phone: no
+    captcha: unknown
+    payment: none
+    mode: signup
+    notes: "Use the auto-created Trial key; never a Production key (billing)."
+
+  - name: cloudflare
+    provider: cloudflare
+    key_env: CLOUDFLARE_API_KEY
+    extra_env: [CLOUDFLARE_ACCOUNT_ID]
+    signup: https://dash.cloudflare.com/sign-up
+    key_page: https://dash.cloudflare.com/profile/api-tokens
+    key_format: "API token, 40 chars; account id = 32 hex"
+    free_tier: "Workers AI free: 10,000 neurons/day"
+    phone: no
+    captcha: yes
+    payment: none
+    mode: signup
+    notes: "Create a custom API token with only the 'Workers AI: Read' + 'Workers AI: Edit' permissions. Store the account id (from the dashboard URL or the Workers AI page) as CLOUDFLARE_ACCOUNT_ID."
+
+  - name: nvidia
+    provider: nvidia
+    key_env: NVIDIA_API_KEY
+    signup: https://build.nvidia.com/
+    key_page: https://build.nvidia.com/settings/api-keys
+    key_format: "nvapi-<chars>"
+    key_regex: "^nvapi-[A-Za-z0-9_-]{20,}$"
+    free_tier: "NVIDIA NIM: 1,000 free requests per model (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: none
+    mode: signup
+
+  - name: chutes
+    provider: chutes
+    key_env: CHUTES_API_KEY
+    signup: https://chutes.ai/
+    key_page: https://chutes.ai/app/api
+    key_format: "cpk_<chars>"
+    key_regex: "^cpk_[A-Za-z0-9._-]{20,}$"
+    free_tier: "needs a positive balance; $0 accounts get 'Quota exceeded'"
+    phone: no
+    captcha: unknown
+    payment: balance
+    mode: signup
+
+  - name: google
+    provider: google
+    key_env: GEMINI_API_KEY|GOOGLE_API_KEY
+    signup: https://aistudio.google.com/
+    key_page: https://aistudio.google.com/apikey
+    key_format: "AIza<35 chars>"
+    key_regex: "^AIza[0-9A-Za-z_-]{35}$"
+    free_tier: "Gemini via AI Studio: ~10-15 req/min, ~250 req/day (varies by model)"
+    phone: no
+    captcha: no
+    payment: none
+    mode: existing-account
+    notes: "The owner's Google account (the sign-up email) — create a key, never a second Google account."
+
+  - name: github_models
+    provider: github_models
+    key_env: GITHUB_TOKEN
+    signup: https://github.com/login
+    key_page: https://github.com/settings/personal-access-tokens/new
+    key_format: "github_pat_<chars> (fine-grained PAT)"
+    key_regex: "^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$"
+    free_tier: "15 req/min, 150 req/day (free GitHub account)"
+    phone: no
+    captcha: no
+    payment: none
+    mode: existing-account
+    notes: "The owner's existing GitHub account only (a second account breaks GitHub ToS). Fine-grained token, no repository access, only the 'Models: read' permission."
+
+  - name: modelscope
+    provider: modelscope
+    key_env: MODELSCOPE_API_KEY
+    signup: https://modelscope.cn/register
+    key_page: https://modelscope.cn/my/myaccesstoken
+    key_format: "ms-<uuid>"
+    free_tier: "free API-Inference quota (unverified)"
+    phone: yes
+    captcha: yes
+    payment: none
+    mode: signup
+    notes: "Mainland site: sign-up wants a phone number (often +86) and an Alibaba Cloud binding. Queue the phone step; give up if a non-Chinese number is refused."
+
+  - name: alibaba
+    provider: alibaba
+    key_env: DASHSCOPE_API_KEY
+    signup: https://www.alibabacloud.com/
+    key_page: https://bailian.console.alibabacloud.com/
+    key_format: "sk-<32 hex>"
+    free_tier: "Model Studio (Bailian) free quota for new users (unverified)"
+    phone: unknown
+    captcha: yes
+    payment: card
+    mode: signup
+    notes: "Alibaba Cloud International asks for a payment method on sign-up — skipped under the no-payments rule."
+
+  - name: siliconflow
+    provider: siliconflow
+    key_env: SILICONFLOW_API_KEY
+    signup: https://cloud.siliconflow.cn/
+    key_page: https://cloud.siliconflow.cn/account/ak
+    key_format: "sk-<chars>"
+    free_tier: "a few free models (unverified)"
+    phone: yes
+    captcha: unknown
+    payment: none
+    mode: signup
+    notes: "The router uses the .cn endpoint, whose sign-up is phone-based. Queue the phone step."
+
+  - name: ai21
+    provider: ai21
+    key_env: AI21_API_KEY
+    signup: https://studio.ai21.com/
+    key_page: https://studio.ai21.com/account/api-key
+    key_format: "opaque token"
+    free_tier: "Jamba free trial credits (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: none
+    mode: signup
+
+  - name: nebius
+    provider: nebius
+    key_env: NEBIUS_API_KEY
+    signup: https://studio.nebius.com/
+    key_page: https://studio.nebius.com/settings/api-keys
+    key_format: "opaque JWT-like token"
+    free_tier: "free trial credits (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: nscale
+    provider: nscale
+    key_env: NSCALE_API_KEY
+    signup: https://console.nscale.com/
+    key_page: https://console.nscale.com/
+    key_format: "opaque token"
+    free_tier: "2 free models (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: fireworks
+    provider: fireworks
+    key_env: FIREWORKS_API_KEY
+    signup: https://fireworks.ai/login
+    key_page: https://fireworks.ai/account/api-keys
+    key_format: "fw_<chars>"
+    free_tier: "$1 free credits (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: none
+    mode: signup
+
+  - name: deepinfra
+    provider: deepinfra
+    key_env: DEEPINFRA_API_KEY
+    signup: https://deepinfra.com/login
+    key_page: https://deepinfra.com/dash/api_keys
+    key_format: "opaque token"
+    free_tier: "free sign-up credits (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: novita
+    provider: novita
+    key_env: NOVITA_API_KEY
+    signup: https://novita.ai/
+    key_page: https://novita.ai/settings/key-management
+    key_format: "sk_<chars>"
+    free_tier: "$0.50 free credits (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: none
+    mode: signup
+
+  - name: hyperbolic
+    provider: hyperbolic
+    key_env: HYPERBOLIC_API_KEY
+    signup: https://app.hyperbolic.xyz/
+    key_page: https://app.hyperbolic.xyz/settings
+    key_format: "JWT (eyJ...)"
+    free_tier: "free tier (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: aimlapi
+    provider: aimlapi
+    key_env: AIMLAPI_API_KEY
+    signup: https://aimlapi.com/app/sign-up
+    key_page: https://aimlapi.com/app/keys
+    key_format: "32 hex"
+    free_tier: "free tier included (unverified)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: together
+    provider: together
+    key_env: TOGETHER_API_KEY
+    signup: https://api.together.ai/signup
+    key_page: https://api.together.ai/settings/api-keys
+    key_format: "tgp_v1_<chars> or 64 hex"
+    free_tier: "$5 free credits per providers.yaml (unverified; may now need a purchase)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: replicate
+    provider: replicate
+    key_env: REPLICATE_API_TOKEN
+    signup: https://replicate.com/signin
+    key_page: https://replicate.com/account/api-tokens
+    key_format: "r8_<chars>"
+    free_tier: "$5 free credits, no card, per providers.yaml (unverified)"
+    phone: no
+    captcha: unknown
+    payment: unknown
+    mode: signup
+    notes: "Sign-in is via GitHub: use the owner's existing GitHub account."
+
+  - name: xai
+    provider: xai
+    key_env: XAI_API_KEY
+    signup: https://console.x.ai/
+    key_page: https://console.x.ai/
+    key_format: "xai-<chars>"
+    free_tier: "unverified; the API usually needs prepaid credits"
+    phone: unknown
+    captcha: unknown
+    payment: balance
+    mode: signup
+
+  - name: deepseek
+    provider: deepseek
+    key_env: DEEPSEEK_API_KEY
+    signup: https://platform.deepseek.com/sign_up
+    key_page: https://platform.deepseek.com/api_keys
+    key_format: "sk-<32 hex>"
+    free_tier: "unverified; the API usually needs a top-up"
+    phone: unknown
+    captcha: unknown
+    payment: balance
+    mode: signup
+
+  - name: zai
+    provider: zai
+    key_env: ZAI_API_KEY|ZHIPU_API_KEY
+    signup: https://z.ai/
+    key_page: https://z.ai/manage-apikey/apikey-list
+    key_format: "<hex>.<chars>"
+    free_tier: "prepaid balance; a $0 account gets error 1113 even on flash models"
+    phone: unknown
+    captcha: unknown
+    payment: balance
+    mode: signup
+
+  - name: glhf
+    provider: glhf
+    key_env: GLHF_API_KEY
+    signup: https://glhf.chat/
+    key_page: https://glhf.chat/users/settings/api
+    key_format: "glhf_<chars>"
+    free_tier: "2 free models per providers.yaml (unverified; the service moved to a paid plan)"
+    phone: unknown
+    captcha: unknown
+    payment: unknown
+    mode: signup
+
+  - name: ollama_cloud
+    provider: ollama_cloud
+    key_env: OLLAMA_API_KEY
+    signup: https://ollama.com/signup
+    key_page: https://ollama.com/settings/keys
+    key_format: "<32 hex>.<chars>"
+    free_tier: "needs usage credits or a plan; free accounts get 'Add usage credits'"
+    phone: no
+    captcha: unknown
+    payment: balance
+    mode: signup
+
+  - name: freellmapi
+    provider: freellmapi
+    key_env: FREELLMAPI_API_KEY|FREELLMAPI_KEY
+    signup: http://localhost:3001/
+    key_page: http://localhost:3001/
+    key_format: "freellmapi-<chars>"
+    free_tier: "self-hosted sidecar: aggregates the free tiers of the providers it holds keys for"
+    phone: no
+    captcha: no
+    payment: none
+    mode: local
+    notes: "Unified key from the local FreeLLMAPI dashboard (docker/docker-compose.yml). No web sign-up."
+
+  - name: freellm_live
+    provider: ""
+    key_env: FREELLM_API_KEY
+    signup: https://freellmapi.co/#pricing
+    key_page: https://freellmapi.co/
+    key_format: "fla_<chars>"
+    key_regex: "^fla_[A-Za-z0-9_-]{8,}$"
+    free_tier: "none: Premium live-catalog license (see docs/freellmapi-live.md)"
+    phone: no
+    captcha: no
+    payment: license
+    mode: skip
