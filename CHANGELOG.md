@@ -24,7 +24,9 @@ loosely follows Keep a Changelog.
 - Forever mode fails fast on errors no wait can fix (400 unknown model such
   as Z.ai `1211`, 401/403/404, 429 no balance such as Z.ai `1113` or OpenAI
   `insufficient_quota`) and returns the upstream message instead of retrying
-  until the client times out. No-balance 429s now get the long cooldown.
+  until the client times out. Such a chain failure answers 402
+  `billing_error` (no balance) or 400 `invalid_request_error` instead of a
+  retryable 502/429. No-balance 429s now get the long cooldown.
 - `main` builds again: the `/v1/messages` files imported the old module path.
 - `GET /v1/health` crashed the server ("concurrent map writes"): the
   parallel provider probes wrote one map without a lock.

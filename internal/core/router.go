@@ -23,7 +23,7 @@ type Router struct {
 	onAttempt func(ctx context.Context, a AttemptInfo)
 	// fatal remembers, per via, the last permanent failure (IsPermanent)
 	// that put it on cooldown, so a later walk that only finds the entry
-	// cooling down still knows waiting will not help. via → trail text.
+	// cooling down still knows waiting will not help. via → *UpstreamErr.
 	fatal sync.Map
 }
 
@@ -180,11 +180,13 @@ func (r *Router) Route(ctx context.Context, sel ModelSelector, req *ChatRequest,
 		if r.cooldown.Has(ctx, via) {
 			remaining := r.cooldown.Remaining(ctx, via)
 			noteCooldown(remaining)
-			if why, ok := r.fatal.Load(via); ok {
-				// Cooling down after a permanent failure: report that, not
-				// a bare cooldown that invites the caller to wait.
-				lastErr = NewUpstreamErr(0, provName, modelID, why.(string)+" (cooldown "+remaining.String()+")", nil)
-				lastErrs = append(lastErrs, via+": "+why.(string)+" (cooldown "+remaining.String()+")")
+			if f, ok := r.fatal.Load(via); ok {
+				// Cooling down after a permanent failure: report that (same
+				// status and message), not a bare cooldown that invites the
+				// caller to wait.
+				ue := f.(*UpstreamErr)
+				lastErr = NewUpstreamErr(ue.Status, provName, modelID, ue.Msg, nil)
+				lastErrs = append(lastErrs, fmt.Sprintf("%s: HTTP %d %s (cooldown %s)", via, ue.Status, ue.Msg, remaining))
 				continue
 			}
 			lastErr = NewUpstreamErr(429, provName, modelID, "in cooldown ("+remaining.String()+")", nil)
@@ -286,7 +288,7 @@ func (r *Router) Route(ctx context.Context, sel ModelSelector, req *ChatRequest,
 			}
 			entryFatal = IsPermanent(err)
 			if entryFatal {
-				r.fatal.Store(via, fmt.Sprintf("HTTP %d %s", ue.Status, ue.Msg))
+				r.fatal.Store(via, ue)
 			} else {
 				r.fatal.Delete(via)
 			}
