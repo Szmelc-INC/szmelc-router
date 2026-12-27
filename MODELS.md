@@ -42,7 +42,7 @@ All free under each vendor's ToS for the free tier; limits per key, per day.
 | **Cerebras** `CEREBRAS_API_KEY` | ~3,000 req/day free dev tier | `llama3.1-8b`, `llama-3.3-70b` (when available), `qwen3-*` |
 | **SambaNova** `SAMBANOVA_API_KEY` | 750M tokens/mo, 1,000 req/min | `DeepSeek-V3`, `Meta-Llama-3.1-70B-Instruct`, `Gemma3-27B` |
 | **Mistral** `MISTRAL_API_KEY` | 500k tokens/mo per free model | `mistral-small-latest`, `codestral-latest`, `open-mistral-nemo` |
-| **Z.ai / Zhipu** `ZAI_API_KEY` | prepaid balance; $0 accounts get error 1113 on every model | `glm-5.3-flash`, `glm-5.3`, `glm-4.5-air` (endpoint `api.z.ai/api/paas/v4`) |
+| **Z.ai / Zhipu** `ZAI_API_KEY` | `glm-4.7-flash` is free and works at $0; paid models need a balance (error 1113) | `glm-4.7-flash` (free); paid: `glm-5.3-flash`, `glm-5.3`, `glm-4.6`, `glm-4.5-air` (endpoint `api.z.ai/api/paas/v4`) |
 | **NVIDIA NIM** `NVIDIA_API_KEY` | 1,000 free req **per model** (one-time) | `meta/llama-3.1-70b-instruct`, `deepseek-ai/deepseek-r1`, `nvidia/nemotron-*` |
 | **GitHub Models** `GITHUB_TOKEN` | 15 req/min, 150 req/day | `gpt-4.1`, `gpt-4o`, `claude-3.5-sonnet`, `o4-mini`, `phi-4` |
 | **Cohere trial** `COHERE_API_KEY` | 10 req/min, 100 req/day | `command-a-03-2025`, `command-a-plus-05-2026`, `command-r7b-12-2024` (OpenAI-compatible endpoint `api.cohere.ai/compatibility/v1`) |

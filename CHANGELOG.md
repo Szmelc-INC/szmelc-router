@@ -21,10 +21,16 @@ loosely follows Keep a Changelog.
   the provider is not disabled; `X-Freellm-Fallback-Reason: declined` marks it.
 
 ### Fixed
+- `main` builds again: the `/v1/messages` files imported the old module path.
 - `GET /v1/health` crashed the server ("concurrent map writes"): the
   parallel provider probes wrote one map without a lock.
 
 ### Changed
+- `zai` and `glm` aliases try `zai/glm-4.7-flash` (free, answers at $0 balance;
+  checked live 2026-12-27) before `zai/glm-5.3-flash` (paid, error 1113 at
+  $0). The agentic catalog uses the free model too. `glm` still starts with
+  `zai_global/glm-4.6`, a current but paid model.
+  At busy hours the free model can answer 429 code 1305 (overloaded).
 - Default port is now 8788 (was 8787, which is WrAPI's): `serve`, the CLI
   client and `env` no longer point at WrAPI when no port is configured.
 - `SZMELC_ROUTER_URL` (base, `/v1` optional) is the router address for the

@@ -68,7 +68,7 @@ catalog:
   # ── tier 2: chat, summaries, translation ─────────────────────────────────
   - {id: gemini-flash-lite, model: "google/gemini-flash-lite-latest", tier: 2, cost: 1, speed: 3, context: 1000000, tools: true, good_at: [summarize, extract, translate, chat, write]}
   - {id: mistral-small,    model: "mistral/mistral-small-latest", tier: 2, cost: 1, speed: 2, context: 32000, tools: true,  good_at: [translate, write, summarize]}
-  - {id: glm-5.3-flash,    model: "zai/glm-5.3-flash",          tier: 2, cost: 1, speed: 2, context: 128000, tools: true, good_at: [chat, translate, summarize]}
+  - {id: glm-4.7-flash,    model: "zai/glm-4.7-flash",          tier: 2, cost: 1, speed: 2, context: 128000, tools: true, good_at: [chat, translate, summarize]}
   - {id: g4f-4o-mini,      model: "g4f/gpt-4o-mini",            tier: 2, cost: 0, speed: 2, context: 16000, tools: false, good_at: [chat, summarize, translate]}
   - {id: pollinations-4o-mini, model: "pollinations/gpt-4o-mini", tier: 2, cost: 0, speed: 2, context: 8000, tools: false, good_at: [chat]}
   - {id: local-qwen-coder-7b, model: "ollama/qwen2.5-coder:7b", tier: 2, cost: 0, speed: 2, context: 8192, tools: true, good_at: [code],
