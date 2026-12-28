@@ -21,6 +21,12 @@ loosely follows Keep a Changelog.
   the provider is not disabled; `X-Freellm-Fallback-Reason: declined` marks it.
 
 ### Fixed
+- `X-Freellm-Fallback: off` (and the `control` profile) no longer answers an
+  unknown model with the first entry of the `auto` route: it returns 404
+  `model_not_found` (Anthropic API: `not_found_error`) without an upstream call.
+  With fallback on, unknown models still go to `auto`.
+- `/v1/usage`: a provider whose last answer was HTTP 402 (no credits/plan) shows
+  status `no credit` instead of `ok`.
 - Forever mode fails fast on errors no wait can fix (400 unknown model such
   as Z.ai `1211`, 401/403/404, 429 no balance such as Z.ai `1113` or OpenAI
   `insufficient_quota`) and returns the upstream message instead of retrying

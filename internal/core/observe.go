@@ -119,6 +119,10 @@ type CallOptions struct {
 	MaxAttempts int
 	// Gate, when set, is consulted for every entry before it is tried.
 	Gate GateFunc
+	// Strict refuses a selector the policy does not know (see ExactPolicy)
+	// with an *UnknownModelError instead of routing it to the default chain.
+	// Set when fallback is off: no fallback means no substitute model either.
+	Strict bool
 }
 
 type callOptsKey struct{}

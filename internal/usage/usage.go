@@ -9,6 +9,7 @@
 package usage
 
 import (
+	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -330,6 +331,9 @@ func status(r *ProviderRow, live *Live, now time.Time) (string, string) {
 		if reset := ParseReset(rl.ResetRequests, r.RateLimitAt); reset.After(now) {
 			return "limit", "provider reported 0 requests left until " + reset.Format("15:04:05")
 		}
+	}
+	if r.LastStatus == http.StatusPaymentRequired {
+		return "no credit", "last answer was HTTP 402 (no credits or plan): " + r.LastError
 	}
 	if live != nil {
 		if why, ok := live.Unavailable[strings.ToLower(r.Name)]; ok {

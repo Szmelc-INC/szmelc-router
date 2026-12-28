@@ -198,6 +198,11 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 				s.metrics.RecordRequest(time.Since(start))
 				return
 			}
+			if status == http.StatusNotFound {
+				writeAnthError(w, status, "not_found_error", errToMsg(rerr))
+				s.metrics.RecordRequest(time.Since(start))
+				return
+			}
 			writeAnthError(w, status, typ, "all providers failed for route "+q.Model+": "+errToMsg(rerr))
 			s.metrics.RecordRequest(time.Since(start))
 			return

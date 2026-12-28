@@ -344,7 +344,7 @@ func (m Model) viewUsage(h int) string {
 			line = sSel.Render(padTo(line, m.w))
 		case p.Status == "limit" || p.Status == "disabled":
 			line = sErr.Render(line)
-		case p.Status == "cooldown" || p.Status == "unavailable" || p.Status == "no key":
+		case p.Status == "cooldown" || p.Status == "unavailable" || p.Status == "no key" || p.Status == "no credit":
 			line = sWarn.Render(line)
 		}
 		b.WriteString(line + "\n")

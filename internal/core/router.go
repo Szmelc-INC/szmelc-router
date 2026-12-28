@@ -98,6 +98,13 @@ func (r *Router) Route(ctx context.Context, sel ModelSelector, req *ChatRequest,
 		}
 		chain = r.policy.Resolve(ctx, sel, known)
 	}
+	opts := CallOptionsFrom(ctx)
+	if opts.Strict && len(sel.Chain) == 0 {
+		if ep, ok := r.policy.(ExactPolicy); ok && !ep.Matches(sel) {
+			return nil, &ChainError{Trail: []string{sel.Name + ": unknown model"},
+				Last: &UnknownModelError{Name: sel.Name}, Permanent: true}
+		}
+	}
 	if len(chain) == 0 {
 		return nil, fmt.Errorf("router: no chain resolved for selector %q", sel.Name)
 	}
@@ -115,7 +122,6 @@ func (r *Router) Route(ctx context.Context, sel ModelSelector, req *ChatRequest,
 	chain = deduped
 
 	// 2. Walk through providers with retry/cooldown logic.
-	opts := CallOptionsFrom(ctx)
 	if opts.MaxEntries > 0 && len(chain) > opts.MaxEntries {
 		chain = chain[:opts.MaxEntries]
 	}

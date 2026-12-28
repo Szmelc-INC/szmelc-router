@@ -82,7 +82,8 @@ declared limits become a **client-side budget**. A provider that has used up
 its budget, or that reported `remaining-requests: 0` before its reset time, is
 skipped instead of being called and earning a 429.
 
-Status values: `ok`, `cooldown`, `limit`, `disabled`, `unavailable`, `no key`.
+Status values: `ok`, `cooldown`, `limit`, `disabled`, `unavailable`, `no key`, `no credit`
+(the provider's last answer was HTTP 402; the next success clears it).
 
 ## History
 
@@ -223,7 +224,7 @@ state (pause, disabled, allow, hooks):
 | header | effect |
 |---|---|
 | `X-Freellm-Profile: auto\|control\|balanced` | profile for this call (also `metadata.profile`) |
-| `X-Freellm-Fallback: off` | no fallback |
+| `X-Freellm-Fallback: off` | no fallback: one chain entry, and an unknown model gets 404 `model_not_found` instead of a substitute |
 | `X-Freellm-Forever: on` | retry until answered |
 | `X-Freellm-Max-Attempts: 3` | attempt budget |
 | `X-Freellm-Tags: team=a,job=42` | free-form tags in the ledger and hook payloads |
