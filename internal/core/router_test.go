@@ -697,3 +697,37 @@ func TestRouterCooldownCap(t *testing.T) {
 		t.Errorf("capped cooldown = %v, want (0, 2s]", rem)
 	}
 }
+
+func TestRouterStrictUnknownModel(t *testing.T) {
+	// Fallback off (Strict) + unknown model → UnknownModelError, no upstream call.
+	hit := 0
+	s1 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hit++; w.WriteHeader(500) }))
+	defer s1.Close()
+	r := newRouter3(t, [3]string{s1.URL, s1.URL, s1.URL})
+	ctx := core.WithCallOptions(context.Background(), core.CallOptions{MaxEntries: 1, Strict: true})
+	_, err := r.Route(ctx, core.ModelSelector{Name: "wrapi"},
+		&core.ChatRequest{Model: "wrapi", Messages: []core.Message{{Role: core.RoleUser, Content: "Hi"}}}, &core.StreamOut{})
+	um, ok := core.AsUnknownModel(err)
+	if !ok || um.Name != "wrapi" {
+		t.Fatalf("err = %v, want UnknownModelError(wrapi)", err)
+	}
+	if ce, ok := core.AsChainError(err); !ok || !ce.Permanent {
+		t.Fatalf("want permanent ChainError (forever mode must stop), got %v", err)
+	}
+	if hit != 0 {
+		t.Fatalf("upstream called %d times", hit)
+	}
+}
+
+func TestDefaultPolicyMatches(t *testing.T) {
+	p := core.NewDefaultRoutePolicy(map[string][]string{"auto": {"prov1/model-a"}, "free": {"prov2/model-b"}},
+		[]string{"prov1", "prov2"}, "auto")
+	for name, want := range map[string]bool{
+		"": true, "auto": true, "FREE": true, "prov1": true, "prov2/anything": true,
+		"model-a": true, "wrapi": false, "wrapi/pool": false, "model-b": false,
+	} {
+		if got := p.Matches(core.ModelSelector{Name: name}); got != want {
+			t.Errorf("Matches(%q) = %v, want %v", name, got, want)
+		}
+	}
+}

@@ -473,6 +473,11 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 				s.metrics.RecordRequest(time.Since(start))
 				return
 			}
+			if status == http.StatusNotFound {
+				writeOAError(w, status, errToMsg(rerr), typ, "model_not_found")
+				s.metrics.RecordRequest(time.Since(start))
+				return
+			}
 			writeOAError(w, status, "all providers failed for route "+selector+": "+errToMsg(rerr), typ, "")
 			s.metrics.RecordRequest(time.Since(start))
 			return

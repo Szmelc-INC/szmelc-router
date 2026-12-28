@@ -102,3 +102,23 @@ func TestParseReset(t *testing.T) {
 		t.Error("garbage should be zero")
 	}
 }
+
+func TestStatusNoCreditAfter402(t *testing.T) {
+	now := time.Now()
+	evs := []ledger.Event{
+		{T: now.Add(-time.Minute), Kind: ledger.KindAttempt, Via: "oc/a", Status: 402, Err: "Add usage credits"},
+		{T: now.Add(-2 * time.Minute), Kind: ledger.KindAttempt, Via: "ok/a", Status: 402, Err: "old"},
+		{T: now.Add(-time.Minute), Kind: ledger.KindAttempt, Via: "ok/a", Status: 200},
+	}
+	rep := Build(now, []ProviderInput{{Name: "oc", Keys: 1}, {Name: "ok", Keys: 1}}, evs, nil)
+	got := map[string]ProviderRow{}
+	for _, p := range rep.Providers {
+		got[p.Name] = p
+	}
+	if p := got["oc"]; p.Status != "no credit" || p.Reason == "" {
+		t.Fatalf("oc status %q reason %q, want no credit", p.Status, p.Reason)
+	}
+	if p := got["ok"]; p.Status != "ok" {
+		t.Fatalf("ok status %q: a later 200 must clear the 402", p.Status)
+	}
+}

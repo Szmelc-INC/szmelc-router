@@ -145,6 +145,32 @@ func (p *DefaultRoutePolicy) Resolve(ctx context.Context, sel ModelSelector, kno
 	return nil
 }
 
+var _ ExactPolicy = (*DefaultRoutePolicy)(nil)
+
+// Matches implements ExactPolicy: true when Resolve answers sel by rules 1–4,
+// false when it would only fall back to the full auto route (rule 5).
+func (p *DefaultRoutePolicy) Matches(sel ModelSelector) bool {
+	name := strings.TrimSpace(sel.Name)
+	if name == "" {
+		return true // empty selector = the auto route itself
+	}
+	if _, ok := p.routes[strings.ToLower(name)]; ok {
+		return true
+	}
+	if idx := strings.Index(name, "/"); idx > 0 && isKnownProvider(p.provs, name[:idx]) {
+		return true
+	}
+	if isKnownProvider(p.provs, name) {
+		return true
+	}
+	for _, entry := range p.routes[p.autoKey] {
+		if midx := strings.Index(entry, "/"); midx > 0 && strings.EqualFold(entry[midx+1:], name) {
+			return true
+		}
+	}
+	return false
+}
+
 // expandChain converts []string ("provider/model") to []Model with Provider + ID set.
 func expandChain(entries []string) []Model {
 	out := make([]Model, 0, len(entries))

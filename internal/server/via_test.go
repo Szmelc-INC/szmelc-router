@@ -91,3 +91,43 @@ func TestRefusalFallbackHeader(t *testing.T) {
 		t.Fatalf("%d %v %s", resp.StatusCode, resp.Header, out)
 	}
 }
+
+// X-Freellm-Fallback: off must not answer an unknown model with the first
+// entry of the auto route: 404 model_not_found on both APIs (T-0385).
+func TestUnknownModelStrict404(t *testing.T) {
+	hits := 0
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`)
+	}))
+	t.Cleanup(up.Close)
+	s, err := New(&config.Config{
+		Providers: []config.Provider{{Name: "fake", Impl: "openailike", BaseURL: up.URL, Kind: "keyless"}},
+		Routes:    map[string][]string{"auto": {"fake/live"}},
+		Policies:  config.PolicyConfig{CooldownShortSec: 1, CooldownLongSec: 1, MaxChainAttempts: 8},
+		Logging:   config.LoggingConfig{Level: "error"},
+	}, 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(ts.Close)
+	off := map[string]string{"X-Freellm-Fallback": "off"}
+	resp, out := post(t, ts.URL+"/v1/chat/completions", `{"model":"wrapi","messages":[{"role":"user","content":"hi"}]}`, off)
+	if resp.StatusCode != 404 || !strings.Contains(out, "model_not_found") {
+		t.Fatalf("openai: %d %s", resp.StatusCode, out)
+	}
+	resp, out = post(t, ts.URL+"/v1/messages", `{"model":"wrapi","max_tokens":10,"messages":[{"role":"user","content":"hi"}]}`, off)
+	if resp.StatusCode != 404 || !strings.Contains(out, "not_found_error") {
+		t.Fatalf("anthropic: %d %s", resp.StatusCode, out)
+	}
+	if hits != 0 {
+		t.Fatalf("upstream called %d times", hits)
+	}
+	// Fallback on (default): unknown model still served by the auto route.
+	resp, out = post(t, ts.URL+"/v1/chat/completions", `{"model":"wrapi","messages":[{"role":"user","content":"hi"}]}`, nil)
+	if resp.StatusCode != 200 || resp.Header.Get("X-Freellm-Routed-Via") != "fake/live" {
+		t.Fatalf("fallback on: %d %s", resp.StatusCode, out)
+	}
+}

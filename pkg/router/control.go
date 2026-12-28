@@ -132,7 +132,7 @@ func (r *Router) dispatch(ctx context.Context, selector string, req *core.ChatRe
 
 	opts := core.CallOptions{MaxAttempts: res.MaxAttempts, Gate: r.gate(res)}
 	if !res.Fallback {
-		opts.MaxEntries = 1
+		opts.MaxEntries, opts.Strict = 1, true
 	}
 	ctx = core.WithCallOptions(ctx, opts)
 

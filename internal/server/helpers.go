@@ -58,6 +58,10 @@ func toolChoiceString(raw json.RawMessage) string {
 
 // statusFromError maps a routing failure to an HTTP status + error type.
 func statusFromError(err error) (int, string) {
+	// Strict call (fallback off) for a model the router does not know.
+	if _, ok := core.AsUnknownModel(err); ok {
+		return http.StatusNotFound, "invalid_request_error"
+	}
 	// Every entry failed in a way no retry can fix (unknown model, bad key,
 	// no balance): answer with a status SDKs do not retry, so the client
 	// sees the upstream message at once instead of backing off and trying
@@ -82,6 +86,9 @@ func statusFromError(err error) (int, string) {
 }
 
 func errToMsg(err error) string {
+	if um, ok := core.AsUnknownModel(err); ok {
+		return um.Error()
+	}
 	if ue, ok := router.AsUpstreamErr(err); ok {
 		return ue.Msg
 	}
