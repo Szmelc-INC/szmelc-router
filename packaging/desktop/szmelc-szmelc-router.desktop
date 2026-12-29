@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Szmelc Router
+GenericName=LLM router
+Comment=One local endpoint for many LLM providers: dashboard, usage, sessions, chat
+Exec=szmelc-router tui
+TryExec=szmelc-router
+Icon=szmelc-szmelc-router
+Terminal=true
+Categories=Development;X-Szmelc;
+Keywords=szmelc;router;llm;ai;
+StartupNotify=false

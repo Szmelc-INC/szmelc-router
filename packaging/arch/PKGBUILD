@@ -11,7 +11,9 @@ makedepends=('git' 'go>=2:1.27.1')
 optdepends=('ollama: local models'
             'docker: zero-key sidecar stack')
 provides=('freellm-router')
-conflicts=('szmelc-router-git' 'freellm-router')
+# szmelc-code vendors the router and ships the same files (binary, completions,
+# launcher, icons), so only one of the two can be installed.
+conflicts=('szmelc-router-git' 'freellm-router' 'szmelc-code')
 replaces=('szmelc-router-git')
 source=("${pkgname}::git+${url}.git")
 sha256sums=('SKIP')
@@ -61,6 +63,15 @@ package() {
   install -Dm644 completions/szmelc-router.bash "${pkgdir}/usr/share/bash-completion/completions/szmelc-router"
   install -Dm644 completions/_szmelc-router     "${pkgdir}/usr/share/zsh/site-functions/_szmelc-router"
   install -Dm644 completions/szmelc-router.fish "${pkgdir}/usr/share/fish/vendor_completions.d/szmelc-router.fish"
+
+  # Menu launcher + icons. Same name as the launcher Szmelc Core writes per user
+  # (szmelc launcher create), so that one overrides this: no duplicates.
+  local id=szmelc-szmelc-router hicolor="${pkgdir}/usr/share/icons/hicolor" s
+  install -Dm644 "packaging/desktop/${id}.desktop" "${pkgdir}/usr/share/applications/${id}.desktop"
+  install -Dm644 "packaging/desktop/${id}.svg" "${hicolor}/scalable/apps/${id}.svg"
+  for s in 32 64 128 256; do
+    install -Dm644 "packaging/desktop/${id}-${s}.png" "${hicolor}/${s}x${s}/apps/${id}.png"
+  done
 
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
   install -Dm644 README.md CHANGELOG.md MODELS.md FREE-MODELS.md .env.example -t "${pkgdir}/usr/share/doc/${pkgname}/"

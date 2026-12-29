@@ -45,6 +45,11 @@
             install -Dm644 LICENSE -t $out/share/licenses/szmelc-router
             install -Dm644 README.md CHANGELOG.md MODELS.md FREE-MODELS.md .env.example -t $out/share/doc/szmelc-router
             install -Dm644 docs/*.md -t $out/share/doc/szmelc-router/docs
+            install -Dm644 packaging/desktop/szmelc-szmelc-router.desktop -t $out/share/applications
+            install -Dm644 packaging/desktop/szmelc-szmelc-router.svg -t $out/share/icons/hicolor/scalable/apps
+            for s in 32 64 128 256; do
+              install -Dm644 packaging/desktop/szmelc-szmelc-router-$s.png $out/share/icons/hicolor/''${s}x$s/apps/szmelc-szmelc-router.png
+            done
           '';
 
           meta = with pkgs.lib; {

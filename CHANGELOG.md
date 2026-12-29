@@ -6,6 +6,9 @@ loosely follows Keep a Changelog.
 ## [Unreleased]
 
 ### Added
+- Arch and Nix packages install a menu launcher (`szmelc-szmelc-router.desktop`,
+  category X-Szmelc) and icons (SVG, PNG 32-256). The Arch package now conflicts
+  with `szmelc-code`, which ships the same files.
 - `accounts`: account provisioning for free-tier keys. A services list
   (`defaults/accounts.yaml`: sign-up/key pages, free tier, key format, phone,
   captcha, payment, mode), the agent prompt (`defaults/account-provisioning.md`),
