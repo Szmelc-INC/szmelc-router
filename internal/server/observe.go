@@ -45,7 +45,7 @@ func (s *Server) authOn() bool {
 
 // localOnly guards endpoints that change router behaviour or return logged
 // content (prompt/answer previews): without auth they answer loopback
-// clients only — the default bind is 0.0.0.0, and anyone on the network
+// clients only: with a LAN bind (--host 0.0.0.0) anyone on the network
 // must not be able to steer the router or read its history.
 func (s *Server) localOnly(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

@@ -206,7 +206,7 @@ providers:
   - {name: pollinations, impl: openailike, base_url: https://text.pollinations.ai/openai, kind: keyless}
   - {name: ollama,    impl: ollama,     base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}, kind: local}
   - {name: myscraper, impl: plugin, command: ["python3", "/opt/myscraper/server.py"], kind: plugin}
-server: {host: 0.0.0.0, port: 8788, auth: {mode: none}}
+server: {host: 127.0.0.1, port: 8788, auth: {mode: none}}   # LAN: host 0.0.0.0 + auth.mode bearer
 ```
 
 Free-tier notes for every source live in `defaults/providers.yaml`

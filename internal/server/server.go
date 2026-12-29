@@ -197,6 +197,10 @@ func (s *Server) Run(ctx context.Context, o ServeOpts) error {
 	if host == "" {
 		host = s.cfg.Server.Host
 	}
+	if host == "" {
+		// An empty host would bind every interface.
+		host = config.DefaultHost
+	}
 	port := o.Port
 	if port == 0 {
 		port = s.cfg.Server.Port
@@ -240,6 +244,9 @@ func (s *Server) Run(ctx context.Context, o ServeOpts) error {
 		}
 	}()
 
+	if !s.authOn() && host != "localhost" && !isLoopbackAddr(host) {
+		s.logger.Warn("server is reachable from the network without auth; set server.auth.mode: bearer or --host 127.0.0.1", "addr", addr)
+	}
 	s.logger.Info("server started", "addr", addr, "tls", cert != "" && key != "")
 	if st := s.cfg.LiveState; st != nil && st.Active {
 		s.logger.Info("freellmapi live active", "reason", st.Reason, "entries", st.Entries, "mode", s.router.TaskMode())

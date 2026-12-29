@@ -97,7 +97,7 @@ func serveGrace() time.Duration {
 }
 
 func init() {
-	serveCmd.Flags().StringVar(&serveF.host, "host", "0.0.0.0", "bind address")
+	serveCmd.Flags().StringVar(&serveF.host, "host", "", "bind address (empty = config value, default 127.0.0.1; 0.0.0.0 = all interfaces, use with bearer auth)")
 	serveCmd.Flags().IntVar(&serveF.port, "port", 0, "listen port (0 = config value, default 8788)")
 	serveCmd.Flags().StringVar(&serveF.cert, "cert", "", "TLS cert file (optional)")
 	serveCmd.Flags().StringVar(&serveF.key, "key", "", "TLS key file (optional)")

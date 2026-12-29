@@ -214,8 +214,8 @@ clears cooldowns.
 >   `server.auth.mode` is `none`, the endpoints that change behaviour or
 >   return logged content answer `127.0.0.1`/`::1` only:
 >   `PUT/PATCH /v1/control`, `DELETE /v1/cooldowns`, `/v1/history` and
->   `/v1/sessions`. The default bind is `0.0.0.0`. To use them from another
->   host, enable bearer auth. Behind a reverse proxy every client looks like
+>   `/v1/sessions`. The default bind is `127.0.0.1`. To use them from another
+>   host, bind a LAN address (`--host 0.0.0.0`) and enable bearer auth. Behind a reverse proxy every client looks like
 >   loopback, so put auth in front of the proxy.
 
 You can also override per request. Overrides do not touch the operator-wide

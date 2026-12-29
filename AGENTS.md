@@ -142,7 +142,7 @@ providers:                   # every source is a config entry (none hardcoded)
   - {name: pollinations,impl: openailike, base_url: https://text.pollinations.ai/openai, kind: keyless}
   - {name: ollama,      impl: ollama,     base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}, kind: local}
   - {name: g4fbridge,   impl: g4fbridge,  base_url: https://api.g4f.dev/v1, kind: keyless}
-server: {host: 0.0.0.0, port: 8788, auth: {mode: none|bearer, keys: []}}
+server: {host: 127.0.0.1, port: 8788, auth: {mode: none|bearer, keys: []}}
 policies: {cooldown_short_s: 30, cooldown_long_s: 3600, retry_same: false, max_chain_attempts: 6}
 catalog: {sources: [providers, embedded, {remote: https://freellmapi.co/models}]}
 logging: {level: info, format: json|pretty, file: ""}
