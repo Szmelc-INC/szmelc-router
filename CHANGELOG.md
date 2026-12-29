@@ -21,6 +21,11 @@ loosely follows Keep a Changelog.
   the provider is not disabled; `X-Freellm-Fallback-Reason: declined` marks it.
 
 ### Fixed
+- `serve` ignored `server.host` and `FREELLM_HOST` and always bound all
+  interfaces unless `--host` was given. Both now work; `--host` still wins.
+- A `server:` block without `port` was dropped as a whole, so a config with
+  only `auth: {mode: bearer, keys: [...]}` left the server open. Unset `host`,
+  `port` and `auth.mode` now keep their defaults.
 - `X-Freellm-Fallback: off` (and the `control` profile) no longer answers an
   unknown model with the first entry of the `auto` route: it returns 404
   `model_not_found` (Anthropic API: `not_found_error`) without an upstream call.
@@ -38,6 +43,10 @@ loosely follows Keep a Changelog.
   parallel provider probes wrote one map without a lock.
 
 ### Changed
+- **The default bind address is now `127.0.0.1`** (was `0.0.0.0`, open to the
+  LAN with auth off). For LAN use pass `--host 0.0.0.0` (or set `server.host`)
+  and enable bearer auth; without auth `serve` logs a warning. The Docker image
+  passes `--host 0.0.0.0` itself and works as before.
 - `zai` and `glm` aliases try `zai/glm-4.7-flash` (free, answers at $0 balance;
   checked live 2026-12-27) before `zai/glm-5.3-flash` (paid, error 1113 at
   $0). The agentic catalog uses the free model too. `glm` still starts with

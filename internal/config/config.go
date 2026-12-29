@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -130,6 +131,9 @@ type Provider struct {
 	HandshakeTimeout int    `yaml:"handshake_timeout,omitempty"` // seconds (default 10)
 	RestartMax       int    `yaml:"restart_max,omitempty"`       // max restarts before giving up (0 = infinite)
 }
+
+// DefaultHost is the bind address when none is configured: this machine only.
+const DefaultHost = "127.0.0.1"
 
 // ServerConfig holds HTTP server / auth settings.
 type ServerConfig struct {
@@ -281,7 +285,7 @@ func loadDefaults() (*Config, error) {
 		Routes:    routesRaw.Routes,
 		Providers: providersRaw.Providers,
 		Server: ServerConfig{
-			Host: "0.0.0.0",
+			Host: DefaultHost,
 			Port: 8788,
 			Auth: AuthConfig{Mode: "none"},
 		},
@@ -419,8 +423,20 @@ func merge(base, overlay *Config) *Config {
 	}
 
 	// Server
-	if overlay.Server.Port != 0 {
+	// Any set field activates the overlay (a block with only `auth` must not
+	// be dropped: that would leave the server open). Unset host, port and
+	// auth.mode keep the base values.
+	if !reflect.ValueOf(overlay.Server).IsZero() {
 		out.Server = overlay.Server
+		if strings.TrimSpace(out.Server.Host) == "" {
+			out.Server.Host = base.Server.Host
+		}
+		if out.Server.Port == 0 {
+			out.Server.Port = base.Server.Port
+		}
+		if out.Server.Auth.Mode == "" {
+			out.Server.Auth.Mode = base.Server.Auth.Mode
+		}
 	}
 	// Policies: overlay is active when ANY knob is non-zero (including the
 	// STEP-7 backoff map or RetrySame being the only change).
