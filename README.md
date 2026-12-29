@@ -40,7 +40,7 @@ make install                                   # go install
 #   or: go install github.com/Szmelc-INC/szmelc-router/cmd/szmelc-router@latest
 #   or: docker compose -f docker/docker-compose.yml up --build
 #   or: download a static binary from a release tag (dist/ layout)
-#   or: (cd packaging/arch && makepkg -si)     # Arch (PKGBUILD: binary, zsh/bash/fish completions, docs)
+#   or: (cd packaging/arch && makepkg -si)     # Arch (PKGBUILD: binary, zsh/bash/fish completions, menu launcher, docs)
 #   or: nix run github:Szmelc-INC/szmelc-router   # Nix flake (also: nix build, nix develop)
 
 # 2) (optional) put your free-tier keys somewhere — all optional
@@ -58,6 +58,11 @@ szmelc-router probe --provider pollinations   # 'pong' ping, latency, preview
 # 5) or run the OpenAI-compatible server
 szmelc-router serve --port 8788
 ```
+
+The Arch and Nix packages also install a menu launcher for the TUI with its
+icon (`packaging/desktop/`). A desktop shortcut is opt-in, through Szmelc Core:
+`szmelc launcher create szmelc-router --desktop`. The `szmelc-code` package
+carries the router too, so on Arch install one or the other.
 
 ```bash
 curl -s http://localhost:8788/v1/chat/completions \
