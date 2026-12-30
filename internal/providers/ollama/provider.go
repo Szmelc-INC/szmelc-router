@@ -163,6 +163,12 @@ func (p *Provider) Stream(ctx context.Context, req *core.ChatRequest, out *core.
 		return nil, err
 	}
 
+	release, err := p.gpuTurn(ctx, req.Model)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+
 	url := baseURL(ctx, p.baseURL, "/api/chat")
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {

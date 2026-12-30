@@ -350,6 +350,11 @@ func (e *UpstreamErr) Error() string {
 
 func (e *UpstreamErr) Unwrap() error { return e.Cause }
 
+// ErrBusy is the cause of an UpstreamErr when the provider is healthy but has
+// no room for the request now, e.g. another program's model is on the GPU. The
+// router goes on to the next entry without a retry or a cooldown.
+var ErrBusy = errors.New("busy")
+
 // NewUpstreamErr wraps a base error into *UpstreamErr with the given metadata.
 func NewUpstreamErr(status int, provider, model, msg string, cause error) *UpstreamErr {
 	return &UpstreamErr{Status: status, Provider: provider, Model: model, Msg: msg, Cause: cause}

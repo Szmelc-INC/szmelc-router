@@ -406,7 +406,7 @@ func (r *Router) refuseLocal(ctx context.Context, target, selector string, req *
 	c := *req
 	c.Model = model
 	sel := core.ModelSelector{Name: selector, Chain: []core.Model{{Provider: prov, ID: model}}}
-	fb, err := r.core.Route(ctx, sel, &c, out)
+	fb, err := r.core.Route(gpugate.Require(ctx), sel, &c, out)
 	if err != nil {
 		slog.Warn("refusal: the local model failed, the answer stands", "via", result.Via, "local", target, "err", err)
 		return nil, nil

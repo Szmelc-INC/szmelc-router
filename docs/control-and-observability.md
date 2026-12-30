@@ -232,6 +232,24 @@ state (pause, disabled, allow, hooks):
 Responses carry `X-Freellm-Request-Id`, `X-Freellm-Session` and
 `X-Freellm-Routed-Via`.
 
+### One GPU, one model
+
+Ollama swaps models on request, and a swap costs a load of up to ~20 GB. So
+before a chat request the `ollama` provider takes a lease on its model in
+`$XDG_RUNTIME_DIR/gpu-lease/`, the directory it shares with Agentic and WrAPI
+(the contract is in Agentic's `docs/agentic-autopilot.md`; `agentic gpu-gate`
+lists who holds and who waits). Requests for the same model go together, others
+wait in line.
+
+- The model keeps the GPU for 30 s after an answer, or until its turn (4 min) is
+  over while another model waits.
+- A request waits for at most half of the provider's timeout. Then the entry
+  counts as busy (HTTP 503 when nothing else answers): the chain goes on to the
+  next entry, without a retry and without a cooldown.
+- Under `agentic gpu-gate run -- szmelc-router …` the lease of that command is
+  used (`GPU_LEASE`).
+- No lease for an Ollama on another host, or without `$XDG_RUNTIME_DIR`.
+
 ### Hooks
 
 `pre_call` runs before routing and receives the call as JSON on stdin:
