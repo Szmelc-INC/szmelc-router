@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
@@ -287,6 +288,14 @@ func (r *Router) Route(ctx context.Context, sel ModelSelector, req *ChatRequest,
 			// already went through. That says nothing about its health: no
 			// cooldown, no retry, on to the next entry.
 			if isUp && ue.Status == http.StatusLoopDetected {
+				info.Err = err
+				r.observe(ctx, info)
+				entryFatal = false
+				break
+			}
+			// The model waits for its turn on a shared GPU: no fault of the
+			// entry either, and a retry would only wait once more.
+			if errors.Is(err, ErrBusy) {
 				info.Err = err
 				r.observe(ctx, info)
 				entryFatal = false

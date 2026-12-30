@@ -7,6 +7,7 @@
 package gpugate
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -61,3 +62,14 @@ func Read() State {
 
 // Open reports whether GPU work is allowed now.
 func Open() bool { return Read().Open }
+
+type requiredKey struct{}
+
+// Require marks a request that may use the GPU only while the gate is open, so
+// that a provider that had to wait for the GPU looks at the gate once more.
+func Require(ctx context.Context) context.Context {
+	return context.WithValue(ctx, requiredKey{}, true)
+}
+
+// Required reports whether ctx was marked by Require.
+func Required(ctx context.Context) bool { return ctx.Value(requiredKey{}) != nil }

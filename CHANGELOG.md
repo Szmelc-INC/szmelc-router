@@ -6,6 +6,12 @@ loosely follows Keep a Changelog.
 ## [Unreleased]
 
 ### Added
+- The `ollama` provider takes its turn on the local GPU: before a request to an
+  Ollama on this host it takes a lease on the model, shared with Agentic
+  (`agentic gpu-gate`) and WrAPI, and keeps it for 30 s after the answer. When
+  another model holds the GPU for longer than half of the provider's timeout,
+  the chain goes on to the next entry, without a cooldown. See
+  [one GPU, one model](docs/control-and-observability.md#one-gpu-one-model).
 - Arch and Nix packages install a menu launcher (`szmelc-szmelc-router.desktop`,
   category X-Szmelc) and icons (SVG, PNG 32-256). The Arch package now conflicts
   with `szmelc-code`, which ships the same files.
